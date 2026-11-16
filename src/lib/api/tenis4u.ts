@@ -12,16 +12,44 @@ const FETCH_HEADERS = {
   'X-Tenis-User-Agent': 'tenis4u-web-frontoffice/3.5.0',
 }
 
-// Known Kraków clubs on the tenis4u platform with their court IDs
-const COURT_IDS = [
-  { id: 103, clubName: 'Sport Factory Park' },
-  { id: 204, clubName: 'SAO SPORTS HUB Piastowska' },
-  { id: 110, clubName: 'TCC Sport Resort KORTY' },
-  { id: 104, clubName: 'Fame Sport' },
-  { id: 344, clubName: 'KSU Grzegórzecki' },
-  { id: 218, clubName: 'Park Wola Sodowa' },
-  { id: 205, clubName: 'KS Grzegórzecki - Flex Wysłouchów 34' },
-]
+type Tenis4uClub = { id: number; clubName: string }
+
+// Shape of one entry in GET /court/all (only the fields we read).
+type RawCourt = {
+  id: number
+  name: string
+  address?: string
+  marker?: string // 'ACTIVE' | 'FLOODED' | 'NO_ACTIVE_STATIONS' | 'RESERVATIONS_DISABLED'
+  sport_types?: string[] // e.g. ['TENNIS', 'PADEL']
+}
+
+// Lowercase and strip diacritics, so "Kraków" matches "krakow".
+function foldDiacritics(value: string): string {
+  return value.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '')
+}
+
+// Bookable tennis clubs in or around Kraków. Suburbs are listed as
+// "Kraków - Skawina", so a substring match keeps them.
+export function selectKrakowTennisClubs(courts: RawCourt[]): Tenis4uClub[] {
+  return courts
+    .filter((c) => foldDiacritics(c.address ?? '').includes('krakow'))
+    .filter((c) => c.marker === 'ACTIVE')
+    .filter((c) => c.sport_types?.includes('TENNIS'))
+    .map(({ id, name }) => ({ id, clubName: name.trim() }))
+}
+
+// The club list rarely changes, so it is cached far longer than occupancy.
+// Throws on failure or an empty result, so neither is ever cached.
+async function fetchKrakowClubs(): Promise<Tenis4uClub[]> {
+  'use cache'
+  cacheLife({ stale: 60 * 60, revalidate: 24 * 60 * 60, expire: 30 * 24 * 60 * 60 })
+
+  const res = await fetch(`${BASE}/court/all`, { headers: FETCH_HEADERS, signal: AbortSignal.timeout(10_000) })
+  if (!res.ok) throw new Error(`tenis4u court list: ${res.status}`)
+  const clubs = selectKrakowTennisClubs(await res.json())
+  if (clubs.length === 0) throw new Error('tenis4u court list: no Kraków tennis clubs')
+  return clubs
+}
 
 // Full occupancy for one club (covers several days). Cached per club, so every
 // search window and date reuses the same upstream response. Throws on failure
@@ -35,11 +63,14 @@ async function fetchOccupancy(id: number): Promise<RawOccupancy> {
   return res.json()
 }
 
-// Searches all known clubs in parallel and returns only those with available slots.
-// Uses allSettled so a single failing club doesn't block the rest.
+// Loads the Kraków club list, then searches every club in parallel and returns
+// only those with available slots. If the club list fails, this rejects (the
+// search route then shows the other provider). Per club it uses allSettled, so
+// one failing club doesn't block the rest.
 export async function searchTenis4u(params: SearchParams): Promise<ClubResult[]> {
+  const clubs = await fetchKrakowClubs()
   const results = await Promise.allSettled(
-    COURT_IDS.map(async ({ id, clubName }): Promise<ClubResult | null> => {
+    clubs.map(async ({ id, clubName }): Promise<ClubResult | null> => {
       const occupancy = await fetchOccupancy(id)
       const slots = extractSlots(occupancy, params)
       if (slots.length === 0) return null
