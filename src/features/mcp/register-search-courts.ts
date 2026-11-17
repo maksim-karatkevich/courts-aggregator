@@ -8,6 +8,7 @@ import { searchCourtsInput } from './search-courts-input'
 const DESCRIPTION =
   'Find free tennis court slots at clubs in Kraków (tenis4u and twojtennis). Times are Europe/Warsaw. ' +
   'Pass every date you need in one call, e.g. both days of a weekend. ' +
+  "Dates must be today or later; days far ahead may have no data yet because clubs open bookings only some days in advance. " +
   'Each slot is a free span that may be longer than forMinutes; it can be booked anywhere inside it. ' +
   "Data may be up to 15 minutes old, so don't repeat the same search in this conversation unless the user asks to refresh. " +
   'Clubs the user starred in the app have isFavorite: true and come first; ' +

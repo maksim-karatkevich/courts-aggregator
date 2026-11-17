@@ -101,6 +101,12 @@ describe('searchTenis4u', () => {
     expect(await searchTenis4u(params)).toEqual([club103])
   })
 
+  it('rejects when every club fails, so an outage is reported instead of looking like "nothing free"', async () => {
+    const down = Object.fromEntries(CLUB_IDS.map((id) => [id, () => json({}, 503)]))
+    stubFetch(routes(down))
+    await expect(searchTenis4u(params)).rejects.toThrow('tenis4u: all 7 clubs failed')
+  })
+
   it('rejects when the court list answers 500, so the failure is never cached', async () => {
     const fetchMock = stubFetch(routes({}, () => json(courtAll, 500)))
     await expect(searchTenis4u(params)).rejects.toThrow('tenis4u court list: 500')

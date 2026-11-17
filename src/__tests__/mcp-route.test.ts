@@ -47,12 +47,16 @@ async function connect(token: string): Promise<Client> {
 let consoleError: ReturnType<typeof vi.spyOn>
 
 beforeEach(() => {
+  // Only Date is faked (timers stay real for the SDK); 2026-11-21 stays a future date.
+  vi.useFakeTimers({ toFake: ['Date'] })
+  vi.setSystemTime(new Date('2026-11-17T11:00:00Z'))
   process.env.MCP_SECRET = 's3cret'
   vi.mocked(searchAllProviders).mockReset().mockResolvedValue({ results: [a], failed: [] })
   vi.mocked(loadFavorites).mockReset().mockResolvedValue(new Set(['tenis4u:a']))
   consoleError = vi.spyOn(console, 'error').mockImplementation(() => {})
 })
 afterEach(() => {
+  vi.useRealTimers()
   delete process.env.MCP_SECRET
   consoleError.mockRestore()
 })

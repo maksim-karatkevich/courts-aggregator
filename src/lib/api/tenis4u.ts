@@ -66,7 +66,7 @@ async function fetchOccupancy(id: number): Promise<RawOccupancy> {
 // Loads the Kraków club list, then searches every club in parallel and returns
 // only those with available slots. If the club list fails, this rejects (the
 // search route then shows the other provider). Per club it uses allSettled, so
-// one failing club doesn't block the rest.
+// one failing club doesn't block the rest; if every club fails, it rejects.
 export async function searchTenis4u(params: SearchParams): Promise<ClubResult[]> {
   const clubs = await fetchKrakowClubs()
   const results = await Promise.allSettled(
@@ -85,6 +85,12 @@ export async function searchTenis4u(params: SearchParams): Promise<ClubResult[]>
       }
     }),
   )
+
+  // Every club failing means tenis4u itself is down. Reject so callers report
+  // the outage, instead of an empty list that reads as "nothing free".
+  if (results.every((r) => r.status === 'rejected')) {
+    throw new Error(`tenis4u: all ${clubs.length} clubs failed`)
+  }
 
   return results.flatMap((r) => (r.status === 'fulfilled' && r.value ? [r.value] : []))
 }

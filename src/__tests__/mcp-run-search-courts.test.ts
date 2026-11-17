@@ -1,4 +1,4 @@
-import { describe, expect, it, vi } from 'vitest'
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { Platform, type ClubResult } from '@/lib/types'
 import type { ProvidersResult } from '@/lib/search'
 import { searchCourtsInput, type SearchCourtsInput } from '@/features/mcp/search-courts-input'
@@ -15,6 +15,15 @@ const a: ClubResult = {
 
 const input = (over: Partial<SearchCourtsInput> & { dates: string[] }): SearchCourtsInput =>
   searchCourtsInput.parse(over)
+// Fixed clock: "today" is Tuesday 2026-11-17 midday in Warsaw.
+beforeEach(() => {
+  vi.useFakeTimers({ toFake: ['Date'] })
+  vi.setSystemTime(new Date('2026-11-17T11:00:00Z'))
+})
+afterEach(() => {
+  vi.useRealTimers()
+})
+
 const searchReturning = (r: ProvidersResult) => vi.fn().mockResolvedValue(r)
 
 describe('searchCourtsInput', () => {
@@ -41,8 +50,17 @@ describe('searchCourtsInput', () => {
     ['a malformed time', { dates: ['2026-11-21'], from: '7:00' }],
     ['from after to', { dates: ['2026-11-21'], from: '20:00', to: '18:00' }],
     ['from equal to to', { dates: ['2026-11-21'], from: '18:00', to: '18:00' }],
+    ['an impossible calendar date', { dates: ['2026-02-31'] }],
+    ['a past date', { dates: ['2026-11-16'] }],
   ])('rejects %s', (_name, bad) => {
     expect(searchCourtsInput.safeParse(bad).success).toBe(false)
+  })
+
+  it("accepts today in Warsaw even when it's still yesterday in UTC", () => {
+    // 2026-11-17 00:30 in Warsaw is 2026-11-16 23:30 UTC.
+    vi.setSystemTime(new Date('2026-11-16T23:30:00Z'))
+    expect(searchCourtsInput.safeParse({ dates: ['2026-11-17'] }).success).toBe(true)
+    expect(searchCourtsInput.safeParse({ dates: ['2026-11-16'] }).success).toBe(false)
   })
 })
 
