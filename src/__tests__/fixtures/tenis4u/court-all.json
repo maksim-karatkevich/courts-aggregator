@@ -1,15 +1,93 @@
 [
-  { "id": 103, "name": "Sport Factory Park", "address": "Kraków", "marker": "ACTIVE", "sport_types": ["TENNIS"] },
-  { "id": 204, "name": "SAO SPORTS HUB Piastowska", "address": "Kraków", "marker": "ACTIVE", "sport_types": ["PADEL", "TENNIS", "PICKLEBALL"] },
-  { "id": 110, "name": "TCC Sport Resort KORTY", "address": "Kraków - Giełbutów", "marker": "ACTIVE", "sport_types": ["TENNIS"] },
-  { "id": 104, "name": "Fame Sport Club", "address": "Kraków", "marker": "ACTIVE", "sport_types": ["TENNIS", "PADEL"] },
-  { "id": 344, "name": "KSU Grzegórzecki", "address": "Kraków", "marker": "ACTIVE", "sport_types": ["TENNIS"] },
-  { "id": 218, "name": "Park Wola Sodowa", "address": "Kraków", "marker": "ACTIVE", "sport_types": ["TENNIS"] },
-  { "id": 205, "name": "KS Grzegórzecki - Flex Wysłouchów 34", "address": "Kraków", "marker": "ACTIVE", "sport_types": ["TENNIS"] },
-  { "id": 2, "name": "Obiekt testowy", "address": "Gdzieś w odległej galaktyce ", "marker": "ACTIVE", "sport_types": ["TENNIS"] },
-  { "id": 82, "name": "MOKSiR Chełmek Krakowska korty", "address": "Chełmek", "marker": "ACTIVE", "sport_types": ["TENNIS"] },
-  { "id": 404, "name": "UJ Ruczaj", "address": "Kraków", "marker": "FLOODED", "sport_types": ["TENNIS"] },
-  { "id": 212, "name": "Korty KSOS", "address": "Kraków", "marker": "RESERVATIONS_DISABLED", "sport_types": ["TENNIS"] },
-  { "id": 407, "name": "PADEL LOUNGE", "address": "Kraków", "marker": "ACTIVE", "sport_types": ["PADEL"] },
-  { "id": 446, "name": "PingPlace", "address": "Kraków", "marker": "ACTIVE", "sport_types": ["TABLETENNIS"] }
+  {
+    "id": 103,
+    "name": "Sport Factory Park",
+    "address": "Kraków",
+    "marker": "ACTIVE",
+    "sport_types": ["TENNIS"]
+  },
+  {
+    "id": 204,
+    "name": "SAO SPORTS HUB Piastowska",
+    "address": "Kraków",
+    "marker": "ACTIVE",
+    "sport_types": ["PADEL", "TENNIS", "PICKLEBALL"]
+  },
+  {
+    "id": 110,
+    "name": "TCC Sport Resort KORTY",
+    "address": "Kraków - Giełbutów",
+    "marker": "ACTIVE",
+    "sport_types": ["TENNIS"]
+  },
+  {
+    "id": 104,
+    "name": "Fame Sport Club",
+    "address": "Kraków",
+    "marker": "ACTIVE",
+    "sport_types": ["TENNIS", "PADEL"]
+  },
+  {
+    "id": 344,
+    "name": "KSU Grzegórzecki",
+    "address": "Kraków",
+    "marker": "ACTIVE",
+    "sport_types": ["TENNIS"]
+  },
+  {
+    "id": 218,
+    "name": "Park Wola Sodowa",
+    "address": "Kraków",
+    "marker": "ACTIVE",
+    "sport_types": ["TENNIS"]
+  },
+  {
+    "id": 205,
+    "name": "KS Grzegórzecki - Flex Wysłouchów 34",
+    "address": "Kraków",
+    "marker": "ACTIVE",
+    "sport_types": ["TENNIS"]
+  },
+  {
+    "id": 2,
+    "name": "Obiekt testowy",
+    "address": "Gdzieś w odległej galaktyce ",
+    "marker": "ACTIVE",
+    "sport_types": ["TENNIS"]
+  },
+  {
+    "id": 82,
+    "name": "MOKSiR Chełmek Krakowska korty",
+    "address": "Chełmek",
+    "marker": "ACTIVE",
+    "sport_types": ["TENNIS"]
+  },
+  {
+    "id": 404,
+    "name": "UJ Ruczaj",
+    "address": "Kraków",
+    "marker": "FLOODED",
+    "sport_types": ["TENNIS"]
+  },
+  {
+    "id": 212,
+    "name": "Korty KSOS",
+    "address": "Kraków",
+    "marker": "RESERVATIONS_DISABLED",
+    "sport_types": ["TENNIS"]
+  },
+  {
+    "id": 407,
+    "name": "PADEL LOUNGE",
+    "address": "Kraków",
+    "marker": "ACTIVE",
+    "sport_types": ["PADEL"]
+  },
+  {
+    "id": 446,
+    "name": "PingPlace",
+    "address": "Kraków",
+    "marker": "ACTIVE",
+    "sport_types": ["TABLETENNIS"]
+  }
 ]

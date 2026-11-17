@@ -14,7 +14,11 @@ export const viewport: Viewport = {
   themeColor: "#15803d",
 };
 
-export default function RootLayout({ children }: { children: React.ReactNode }) {
+export default function RootLayout({
+  children,
+}: {
+  children: React.ReactNode;
+}) {
   return (
     <html lang="pl" className={`${geist.variable} h-full antialiased`}>
       <body className="h-full min-h-svh bg-background text-foreground">

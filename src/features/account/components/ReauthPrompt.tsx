@@ -1,25 +1,30 @@
-'use client'
+"use client";
 
-import { useState } from 'react'
-import { authClient } from '@/lib/auth-client'
+import { useState } from "react";
+import { authClient } from "@/lib/auth-client";
 
 // Shown when deletion needs a fresh session: signs in again and returns to this page.
 export function ReauthPrompt() {
-  const [redirecting, setRedirecting] = useState(false)
+  const [redirecting, setRedirecting] = useState(false);
 
   const reauth = async () => {
-    setRedirecting(true)
+    setRedirecting(true);
     try {
-      const res = await authClient.signIn.social({ provider: 'google', callbackURL: window.location.href })
-      if (res.error) setRedirecting(false)
+      const res = await authClient.signIn.social({
+        provider: "google",
+        callbackURL: window.location.href,
+      });
+      if (res.error) setRedirecting(false);
     } catch {
-      setRedirecting(false)
+      setRedirecting(false);
     }
-  }
+  };
 
   return (
     <div className="flex flex-col items-start gap-1">
-      <p className="text-xs text-red-600">Zaloguj się ponownie, aby usunąć konto</p>
+      <p className="text-xs text-red-600">
+        Zaloguj się ponownie, aby usunąć konto
+      </p>
       <button
         type="button"
         disabled={redirecting}
@@ -29,5 +34,5 @@ export function ReauthPrompt() {
         Zaloguj ponownie
       </button>
     </div>
-  )
+  );
 }
