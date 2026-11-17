@@ -1,7 +1,7 @@
-import { Suspense } from 'react'
-import { PageHeader } from '@/features/search/components/PageHeader'
-import { SearchFormSkeleton } from '@/features/search/components/SearchFormSkeleton'
-import { SearchPage } from '@/features/search/components/SearchPage'
+import { Suspense } from "react";
+import { PageHeader } from "@/features/search/components/PageHeader";
+import { SearchFormSkeleton } from "@/features/search/components/SearchFormSkeleton";
+import { SearchPage } from "@/features/search/components/SearchPage";
 
 export default function HomePage() {
   // The header is static, so only the part that reads useSearchParams suspends.
@@ -12,5 +12,5 @@ export default function HomePage() {
         <SearchPage />
       </Suspense>
     </main>
-  )
+  );
 }

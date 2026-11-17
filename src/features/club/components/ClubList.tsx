@@ -20,20 +20,39 @@ export function ClubList({
   const saveError = useFavoritesSaveError();
 
   const { favorites, rest } = rankClubs(clubs, prefs);
-  const favoriteKeys = new Set(favorites.map((c) => clubKey({ platform: c.platform, clubId: c.id })));
+  const favoriteKeys = new Set(
+    favorites.map((c) => clubKey({ platform: c.platform, clubId: c.id })),
+  );
   const renderCard = (club: ClubResult) => {
     const key = clubKey({ platform: club.platform, clubId: club.id });
-    return <ClubCard key={key} club={club} favorite={favoriteKeys.has(key)} selected={key === selectedKey} onOpen={onOpen} />;
+    return (
+      <ClubCard
+        key={key}
+        club={club}
+        favorite={favoriteKeys.has(key)}
+        selected={key === selectedKey}
+        onOpen={onOpen}
+      />
+    );
   };
 
   return (
     <div className="flex w-full flex-col gap-2">
       <p className="text-sm text-muted-foreground">
         <span className="font-semibold text-foreground">{clubs.length}</span>{" "}
-        {clubs.length === 1 ? "klub" : clubs.length <= 4 ? "kluby" : "klubów"} z dostępnymi kortami
+        {clubs.length === 1 ? "klub" : clubs.length <= 4 ? "kluby" : "klubów"} z
+        dostępnymi kortami
       </p>
-      {failed && <p role="alert" className="text-sm text-red-600">Nie udało się wczytać ulubionych</p>}
-      {saveError && <p role="alert" className="text-sm text-red-600">Nie udało się zapisać. Spróbuj ponownie.</p>}
+      {failed && (
+        <p role="alert" className="text-sm text-red-600">
+          Nie udało się wczytać ulubionych
+        </p>
+      )}
+      {saveError && (
+        <p role="alert" className="text-sm text-red-600">
+          Nie udało się zapisać. Spróbuj ponownie.
+        </p>
+      )}
       {favorites.length > 0 && (
         <>
           <h2 className="text-sm font-semibold">⭐ Ulubione</h2>

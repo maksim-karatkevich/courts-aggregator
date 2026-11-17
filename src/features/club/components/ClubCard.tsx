@@ -1,6 +1,10 @@
 import { ClubResult, Platform } from "@/lib/types";
 import { StarButton } from "@/features/account/components/StarButton";
-import { formatCourtCount, formatSlotCount, summarizeClub } from "../summarize-club";
+import {
+  formatCourtCount,
+  formatSlotCount,
+  summarizeClub,
+} from "../summarize-club";
 
 export function ClubCard({
   club,
@@ -14,8 +18,15 @@ export function ClubCard({
   onOpen: (club: ClubResult) => void;
 }) {
   const summary = summarizeClub(club);
-  const border = favorite ? "border-l-yellow-400" : club.platform === Platform.Tenis4u ? "border-l-green-500" : "border-l-orange-500";
-  const courts = [formatCourtCount(summary.courtCount), ...(summary.surfaces.length ? [summary.surfaces.join(", ")] : [])].join(" · ");
+  const border = favorite
+    ? "border-l-yellow-400"
+    : club.platform === Platform.Tenis4u
+      ? "border-l-green-500"
+      : "border-l-orange-500";
+  const courts = [
+    formatCourtCount(summary.courtCount),
+    ...(summary.surfaces.length ? [summary.surfaces.join(", ")] : []),
+  ].join(" · ");
 
   return (
     <div
@@ -32,10 +43,16 @@ export function ClubCard({
           <span className="block text-sm font-semibold">{club.clubName}</span>
           <span className="block text-xs text-muted-foreground">{courts}</span>
           <span className="block text-xs text-muted-foreground">
-            {formatSlotCount(summary.slotCount)} · {summary.earliest}–{summary.latest}
+            {formatSlotCount(summary.slotCount)} · {summary.earliest}–
+            {summary.latest}
           </span>
         </span>
-        <span aria-hidden className={selected ? "text-blue-500" : "text-muted-foreground"}>›</span>
+        <span
+          aria-hidden
+          className={selected ? "text-blue-500" : "text-muted-foreground"}
+        >
+          ›
+        </span>
       </button>
     </div>
   );

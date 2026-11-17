@@ -1,4 +1,4 @@
-import type { SearchWindow } from '@/lib/types'
+import type { SearchWindow } from "@/lib/types";
 
 export function CalendarLegend({ window }: { window: SearchWindow | null }) {
   return (
@@ -13,10 +13,13 @@ export function CalendarLegend({ window }: { window: SearchWindow | null }) {
       </li>
       {window && (
         <li className="flex items-center gap-1.5">
-          <span className="size-3 rounded-sm bg-blue-100 ring-1 ring-blue-400" aria-hidden />
+          <span
+            className="size-3 rounded-sm bg-blue-100 ring-1 ring-blue-400"
+            aria-hidden
+          />
           <span>{`Twoje okno ${window.from} – ${window.to}`}</span>
         </li>
       )}
     </ul>
-  )
+  );
 }

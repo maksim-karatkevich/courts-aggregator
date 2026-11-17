@@ -2,13 +2,13 @@
 
 ## How tests are organised
 
-| Layer | Tool | Data | When | Catches |
-|---|---|---|---|---|
-| Lint (incl. a11y rules) | ESLint + `jsx-a11y` | n/a | every PR | obvious a11y and code mistakes |
-| Typecheck | `tsc --noEmit` | n/a | every PR | type errors |
-| Unit + component | Vitest + Testing Library + axe-core | in-memory | every PR | logic bugs, component a11y violations |
-| API integration | Vitest + PGlite + stubbed `fetch` | PGlite DB, fixture JSON | every PR | route handler and booking-client mapping bugs |
-| E2E + a11y + keyboard | Playwright + `@axe-core/playwright` | `/api/search` mocked in the browser | production deploy, blocks release | the deployed UI breaking |
+| Layer                   | Tool                                | Data                                | When                              | Catches                                       |
+| ----------------------- | ----------------------------------- | ----------------------------------- | --------------------------------- | --------------------------------------------- |
+| Lint (incl. a11y rules) | ESLint + `jsx-a11y`                 | n/a                                 | every PR                          | obvious a11y and code mistakes                |
+| Typecheck               | `tsc --noEmit`                      | n/a                                 | every PR                          | type errors                                   |
+| Unit + component        | Vitest + Testing Library + axe-core | in-memory                           | every PR                          | logic bugs, component a11y violations         |
+| API integration         | Vitest + PGlite + stubbed `fetch`   | PGlite DB, fixture JSON             | every PR                          | route handler and booking-client mapping bugs |
+| E2E + a11y + keyboard   | Playwright + `@axe-core/playwright` | `/api/search` mocked in the browser | production deploy, blocks release | the deployed UI breaking                      |
 
 No test ever calls the real tenis4u / twojtennis APIs. A change on their side won't be caught by tests.
 

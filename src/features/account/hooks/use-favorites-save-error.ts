@@ -1,7 +1,7 @@
-'use client'
+"use client";
 
-import { useQuery } from '@tanstack/react-query'
-import { SAVE_ERROR_KEY } from '../client/query-keys'
+import { useQuery } from "@tanstack/react-query";
+import { SAVE_ERROR_KEY } from "../client/query-keys";
 
 // True for a few seconds after any component's favorite save failed.
 export function useFavoritesSaveError(): boolean {
@@ -10,6 +10,6 @@ export function useFavoritesSaveError(): boolean {
     queryFn: () => null,
     initialData: null,
     staleTime: Infinity,
-  })
-  return data !== null
+  });
+  return data !== null;
 }
