@@ -1,39 +1,42 @@
-'use client'
+"use client";
 
-import { useState } from 'react'
-import { useRouter } from 'next/navigation'
-import type { ClubResult, SearchParams } from '@/lib/types'
-import { clubKey } from '@/features/account/model/club-key'
-import { CalendarEmptyState } from '@/features/calendar/components/CalendarEmptyState'
-import { CalendarPanel } from '@/features/calendar/components/CalendarPanel'
-import { useSearchResults } from '@/features/search/hooks/use-search-results'
-import { useMediaQuery } from '@/hooks/use-media-query'
-import { clubHref } from '../club-href'
-import { ClubList } from './ClubList'
-import { ClubListSkeleton } from './ClubListSkeleton'
+import { useState } from "react";
+import { useRouter } from "next/navigation";
+import type { ClubResult, SearchParams } from "@/lib/types";
+import { clubKey } from "@/features/account/model/club-key";
+import { CalendarEmptyState } from "@/features/calendar/components/CalendarEmptyState";
+import { CalendarPanel } from "@/features/calendar/components/CalendarPanel";
+import { useSearchResults } from "@/features/search/hooks/use-search-results";
+import { useMediaQuery } from "@/hooks/use-media-query";
+import { clubHref } from "../club-href";
+import { ClubList } from "./ClubList";
+import { ClubListSkeleton } from "./ClubListSkeleton";
 
-const keyOf = (c: ClubResult) => clubKey({ platform: c.platform, clubId: c.id })
+const keyOf = (c: ClubResult) =>
+  clubKey({ platform: c.platform, clubId: c.id });
 
 function Message({ children }: { children: string }) {
-  return <p className="text-sm text-muted-foreground">{children}</p>
+  return <p className="text-sm text-muted-foreground">{children}</p>;
 }
 
 export function ResultsView({ params }: { params: SearchParams }) {
-  const router = useRouter()
-  const isDesktop = useMediaQuery('(min-width: 1024px)')
-  const [selectedKey, setSelectedKey] = useState<string | null>(null)
-  const query = useSearchResults(params)
+  const router = useRouter();
+  const isDesktop = useMediaQuery("(min-width: 1024px)");
+  const [selectedKey, setSelectedKey] = useState<string | null>(null);
+  const query = useSearchResults(params);
 
-  if (query.isLoading) return <ClubListSkeleton />
-  if (query.isError) return <Message>Błąd podczas wyszukiwania. Spróbuj ponownie.</Message>
-  const clubs = query.data ?? []
-  if (!clubs.length) return <Message>Brak dostępnych kortów w wybranym terminie.</Message>
+  if (query.isLoading) return <ClubListSkeleton />;
+  if (query.isError)
+    return <Message>Błąd podczas wyszukiwania. Spróbuj ponownie.</Message>;
+  const clubs = query.data ?? [];
+  if (!clubs.length)
+    return <Message>Brak dostępnych kortów w wybranym terminie.</Message>;
 
-  const selected = clubs.find((c) => keyOf(c) === selectedKey) ?? null
+  const selected = clubs.find((c) => keyOf(c) === selectedKey) ?? null;
 
   function open(club: ClubResult) {
-    if (isDesktop) setSelectedKey(keyOf(club))
-    else router.push(clubHref(club, params))
+    if (isDesktop) setSelectedKey(keyOf(club));
+    else router.push(clubHref(club, params));
   }
 
   return (
@@ -54,5 +57,5 @@ export function ResultsView({ params }: { params: SearchParams }) {
         )}
       </div>
     </div>
-  )
+  );
 }

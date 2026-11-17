@@ -3,7 +3,7 @@ export function scrollTopFor(
   labelTop: number,
   containerTop: number,
   currentScrollTop: number,
-  headerHeight: number
+  headerHeight: number,
 ): number {
-  return Math.max(0, labelTop - containerTop + currentScrollTop - headerHeight)
+  return Math.max(0, labelTop - containerTop + currentScrollTop - headerHeight);
 }

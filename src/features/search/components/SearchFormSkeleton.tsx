@@ -1,4 +1,4 @@
-import { Skeleton } from '@/components/ui/skeleton'
+import { Skeleton } from "@/components/ui/skeleton";
 
 // Same footprint as SearchForm (date row + options row) so nothing jumps on hydration.
 export function SearchFormSkeleton() {
@@ -15,5 +15,5 @@ export function SearchFormSkeleton() {
         <Skeleton className="h-9 w-24" />
       </div>
     </div>
-  )
+  );
 }
