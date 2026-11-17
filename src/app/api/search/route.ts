@@ -1,5 +1,4 @@
-import { searchTenis4u } from '@/lib/api/tenis4u'
-import { searchTwojTennis } from '@/lib/api/twojtennis'
+import { searchAllProviders } from '@/lib/search'
 import { DURATIONS, type SearchParams } from '@/lib/types'
 import { NextResponse } from 'next/server'
 
@@ -20,11 +19,6 @@ export async function GET(request: Request) {
 
   const params: SearchParams = { date, from, to, forMinutes }
 
-  // allSettled so one provider being down still returns the other's results
-  const results = await Promise.allSettled([searchTenis4u(params), searchTwojTennis(params)])
-  for (const r of results) {
-    if (r.status === 'rejected') console.error('search provider failed:', r.reason)
-  }
-
-  return NextResponse.json(results.flatMap((r) => (r.status === 'fulfilled' ? r.value : [])))
+  const { results } = await searchAllProviders(params)
+  return NextResponse.json(results)
 }
