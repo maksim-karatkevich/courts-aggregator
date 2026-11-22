@@ -85,11 +85,17 @@ async function fetchOccupancy(id: number): Promise<RawOccupancy> {
 // Loads the Kraków club list, then searches every club in parallel and returns
 // only those with available slots. If the club list fails, this rejects (the
 // search route then shows the other provider). Per club it uses allSettled, so
-// one failing club doesn't block the rest.
+// one failing club doesn't block the rest. Clubs in hiddenIds are dropped
+// before any occupancy fetch; the cached fetchers never see the set, so the
+// cache stays shared between users.
 export async function searchTenis4u(
   params: SearchParams,
+  hiddenIds: ReadonlySet<string> = new Set(),
 ): Promise<ClubResult[]> {
-  const clubs = await fetchKrakowClubs();
+  const clubs = (await fetchKrakowClubs()).filter(
+    ({ id }) => !hiddenIds.has(String(id)),
+  );
+  if (clubs.length === 0) return [];
   const results = await Promise.allSettled(
     clubs.map(async ({ id, clubName }): Promise<ClubResult | null> => {
       const occupancy = await fetchOccupancy(id);
