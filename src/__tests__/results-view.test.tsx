@@ -10,6 +10,7 @@ import {
 import { expectNoA11yViolations } from "./helpers/axe";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { Platform, type ClubResult, type SearchParams } from "@/lib/types";
+import { clubKey } from "@/features/account/model/club-key";
 import { clubHref } from "@/features/club/club-href";
 
 const push = vi.fn();
@@ -31,6 +32,16 @@ vi.mock("@/features/account/hooks/use-favorites-save-error", () => ({
 }));
 vi.mock("@/features/account/components/StarButton", () => ({
   StarButton: () => null,
+}));
+const hiddenKeys = vi.hoisted(() => new Set<string>());
+vi.mock("@/features/account/hooks/use-hidden-clubs", () => ({
+  useHiddenClubs: () => ({
+    enabled: true,
+    hidden: [],
+    isHidden: (key: string) => hiddenKeys.has(key),
+    hide: vi.fn(),
+    restore: vi.fn(),
+  }),
 }));
 vi.mock("@/features/club/components/ClubListSkeleton", () => ({
   ClubListSkeleton: () => <div data-testid="skeleton" />,
@@ -76,11 +87,14 @@ function renderView() {
   const client = new QueryClient({
     defaultOptions: { queries: { retry: false } },
   });
-  return render(
+  // A new element each time: React skips re-rendering an identical element.
+  const tree = () => (
     <QueryClientProvider client={client}>
       <ResultsView params={params} />
-    </QueryClientProvider>,
+    </QueryClientProvider>
   );
+  const utils = render(tree());
+  return { ...utils, rerenderView: () => utils.rerender(tree()) };
 }
 const card = (name: string) =>
   screen.getByRole("button", { name: new RegExp(name) });
@@ -91,6 +105,7 @@ beforeEach(() => {
   fetchMock = vi.fn();
   vi.stubGlobal("fetch", fetchMock);
   push.mockClear();
+  hiddenKeys.clear();
 });
 afterEach(() => {
   cleanup();
@@ -125,6 +140,60 @@ describe("ResultsView desktop", () => {
     expect(card("Same Twoj").getAttribute("aria-current")).toBe("true");
     expect(card("Same Tenis").getAttribute("aria-current")).toBeNull();
     expect(panelTitle("Same Twoj")).toBeTruthy();
+  });
+});
+
+describe("ResultsView hidden clubs", () => {
+  beforeEach(() => setViewport(true));
+
+  it("filters hidden clubs out of the list and the count", async () => {
+    hiddenKeys.add(clubKey({ platform: Platform.Tenis4u, clubId: "1" }));
+    ok([alpha, beta]);
+    renderView();
+    await screen.findByText("Beta");
+    expect(screen.queryByText("Alpha")).toBeNull();
+    expect(screen.getByText(/klub z dostępnymi kortami/).textContent).toContain(
+      "1 klub",
+    );
+  });
+
+  it("clears the panel when the selected club gets hidden", async () => {
+    ok([alpha, beta]);
+    const { rerenderView } = renderView();
+    await screen.findByText("Alpha");
+    fireEvent.click(card("Alpha"));
+    expect(panelTitle("Alpha")).toBeTruthy();
+
+    hiddenKeys.add(clubKey({ platform: Platform.Tenis4u, clubId: "1" }));
+    rerenderView();
+    expect(panelTitle("Alpha")).toBeNull();
+    expect(screen.getByText(/Wybierz klub z listy/)).toBeTruthy();
+  });
+
+  it("shows the empty message when every club is hidden", async () => {
+    hiddenKeys.add(clubKey({ platform: Platform.Tenis4u, clubId: "1" }));
+    hiddenKeys.add(clubKey({ platform: Platform.TwojTennis, clubId: "2" }));
+    ok([alpha, beta]);
+    renderView();
+    expect(
+      await screen.findByText("Brak dostępnych kortów w wybranym terminie."),
+    ).toBeTruthy();
+  });
+
+  it("reopens the panel when the hide is undone", async () => {
+    ok([alpha, beta]);
+    const { rerenderView } = renderView();
+    await screen.findByText("Alpha");
+    fireEvent.click(card("Alpha"));
+
+    const key = clubKey({ platform: Platform.Tenis4u, clubId: "1" });
+    hiddenKeys.add(key);
+    rerenderView();
+    expect(panelTitle("Alpha")).toBeNull();
+
+    hiddenKeys.delete(key);
+    rerenderView();
+    expect(panelTitle("Alpha")).toBeTruthy();
   });
 });
 

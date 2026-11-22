@@ -1,0 +1,32 @@
+"use client";
+
+import { EyeOff } from "lucide-react";
+import { useHiddenClubs } from "../hooks/use-hidden-clubs";
+import type { ClubRef } from "../model/types";
+
+export function HideButton({
+  club,
+  name,
+  onHidden,
+}: {
+  club: ClubRef;
+  name: string;
+  onHidden?: () => void;
+}) {
+  const { enabled, hide } = useHiddenClubs();
+  if (!enabled) return null;
+
+  return (
+    <button
+      type="button"
+      aria-label="Ukryj klub"
+      onClick={() => {
+        hide(club, name);
+        onHidden?.();
+      }}
+      className="shrink-0 text-muted-foreground transition-colors hover:text-foreground"
+    >
+      <EyeOff aria-hidden className="size-4" />
+    </button>
+  );
+}

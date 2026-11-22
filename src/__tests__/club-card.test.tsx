@@ -8,9 +8,27 @@ vi.mock("@/features/account/components/StarButton", () => ({
   StarButton: () => <button type="button">star</button>,
 }));
 
+const hiddenMock = vi.hoisted(() => ({
+  enabled: false,
+  hide: vi.fn(),
+}));
+vi.mock("@/features/account/hooks/use-hidden-clubs", () => ({
+  useHiddenClubs: () => ({
+    enabled: hiddenMock.enabled,
+    hidden: [],
+    isHidden: () => false,
+    hide: hiddenMock.hide,
+    restore: vi.fn(),
+  }),
+}));
+
 import { ClubCard } from "@/features/club/components/ClubCard";
 
-afterEach(cleanup);
+afterEach(() => {
+  cleanup();
+  hiddenMock.enabled = false;
+  hiddenMock.hide.mockClear();
+});
 
 const club: ClubResult = {
   id: "c1",
@@ -100,6 +118,24 @@ describe("ClubCard", () => {
   it("has no booking link", () => {
     const { container } = setup();
     expect(container.querySelector("a")).toBeNull();
+  });
+});
+
+describe("ClubCard hide button", () => {
+  it("is absent when hiding is not enabled", () => {
+    setup();
+    expect(screen.queryByRole("button", { name: "Ukryj klub" })).toBeNull();
+  });
+
+  it("hides the club without opening it", () => {
+    hiddenMock.enabled = true;
+    const { onOpen } = setup();
+    fireEvent.click(screen.getByRole("button", { name: "Ukryj klub" }));
+    expect(hiddenMock.hide).toHaveBeenCalledWith(
+      { platform: Platform.Tenis4u, clubId: "c1" },
+      "Klub Testowy",
+    );
+    expect(onOpen).not.toHaveBeenCalled();
   });
 });
 

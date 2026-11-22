@@ -3,6 +3,7 @@
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { ReactQueryDevtools } from "@tanstack/react-query-devtools";
 import { useState } from "react";
+import { HideToast } from "@/features/account/components/HideToast";
 import { AccountSync } from "@/features/account/components/AccountSync";
 
 export function Providers({ children }: { children: React.ReactNode }) {
@@ -15,6 +16,7 @@ export function Providers({ children }: { children: React.ReactNode }) {
     <QueryClientProvider client={queryClient}>
       <AccountSync />
       {children}
+      <HideToast />
       <ReactQueryDevtools initialIsOpen={false} />
     </QueryClientProvider>
   );

@@ -3,6 +3,7 @@
 import { useState } from "react";
 import { useRouter } from "next/navigation";
 import type { ClubResult, SearchParams } from "@/lib/types";
+import { useHiddenClubs } from "@/features/account/hooks/use-hidden-clubs";
 import { clubKey } from "@/features/account/model/club-key";
 import { CalendarEmptyState } from "@/features/calendar/components/CalendarEmptyState";
 import { CalendarPanel } from "@/features/calendar/components/CalendarPanel";
@@ -24,11 +25,12 @@ export function ResultsView({ params }: { params: SearchParams }) {
   const isDesktop = useMediaQuery("(min-width: 1024px)");
   const [selectedKey, setSelectedKey] = useState<string | null>(null);
   const query = useSearchResults(params);
+  const { isHidden } = useHiddenClubs();
 
   if (query.isLoading) return <ClubListSkeleton />;
   if (query.isError)
     return <Message>Błąd podczas wyszukiwania. Spróbuj ponownie.</Message>;
-  const clubs = query.data ?? [];
+  const clubs = (query.data ?? []).filter((c) => !isHidden(keyOf(c)));
   if (!clubs.length)
     return <Message>Brak dostępnych kortów w wybranym terminie.</Message>;
 
