@@ -16,10 +16,11 @@ let routeId = "c1";
 vi.mock("next/navigation", () => ({
   useParams: () => ({ id: routeId }),
   useSearchParams: () => new URLSearchParams(search),
-  useRouter: () => ({ push }),
+  useRouter: () => ({ push, replace }),
 }));
 
 const push = vi.fn();
+const replace = vi.fn();
 const hide = vi.fn();
 const restore = vi.fn();
 let hiddenState = { enabled: false, hidden: false };
@@ -76,11 +77,12 @@ function renderPage() {
   const client = new QueryClient({
     defaultOptions: { queries: { retry: false } },
   });
-  return render(
+  const utils = render(
     <QueryClientProvider client={client}>
       <ClubPageContent />
     </QueryClientProvider>,
   );
+  return { client, ...utils };
 }
 
 beforeEach(() => {
@@ -89,6 +91,7 @@ beforeEach(() => {
   panelProps.mockClear();
   routeId = "c1";
   push.mockClear();
+  replace.mockClear();
   hide.mockClear();
   restore.mockClear();
   hiddenState = { enabled: false, hidden: false };
@@ -281,6 +284,26 @@ describe("ClubPageContent", () => {
     expect(screen.queryByText("Ten klub jest ukryty")).toBeNull();
   });
 
+  it("shows the hidden notice even when cached results still list the club", async () => {
+    search = "platform=tenis4u&date=2026-10-20";
+    hiddenState = { enabled: true, hidden: true };
+    ok([club]);
+    renderPage();
+    expect(await screen.findByText("Ten klub jest ukryty")).toBeTruthy();
+    expect(screen.queryByText("Klub Testowy")).toBeNull();
+  });
+
+  it("shows the skeleton while refetching a missing club", async () => {
+    search = "platform=tenis4u&date=2026-10-20";
+    ok([]);
+    const { client } = renderPage();
+    await screen.findByText("Nie znaleziono wolnych terminów dla tego klubu");
+    fetchMock.mockReturnValue(new Promise(() => {}));
+    void client.invalidateQueries();
+    expect(await screen.findByTestId("skeleton")).toBeTruthy();
+    expect(screen.queryByText(/Nie znaleziono wolnych terminów/)).toBeNull();
+  });
+
   it("hiding from the club page goes back to results", async () => {
     search = "platform=tenis4u&date=2026-10-20";
     hiddenState = { enabled: true, hidden: false };
@@ -291,7 +314,8 @@ describe("ClubPageContent", () => {
       { platform: "tenis4u", clubId: "c1" },
       "Klub Testowy",
     );
-    expect(push).toHaveBeenCalledWith("/");
+    expect(replace).toHaveBeenCalledWith("/");
+    expect(push).not.toHaveBeenCalled();
   });
 
   it("signed out: no hide button on the club page", async () => {

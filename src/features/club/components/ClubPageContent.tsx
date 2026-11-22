@@ -54,6 +54,11 @@ export function ClubPageContent() {
   const backHref = search.window ? `/?${toQueryString(params)}` : "/";
 
   if (!platform) return <Message backHref="/">Nieprawidłowy link</Message>;
+  const clubId = decodeClubId(id);
+  const ref = { platform, clubId };
+  // Before the lookup: cached results (e.g. after Back) may still list a hidden club.
+  if (isHidden(clubKey(ref)))
+    return <HiddenClubNotice club={ref} backHref={backHref} />;
   if (query.isPending) return <ClubListSkeleton />;
   if (query.isError)
     return (
@@ -62,14 +67,12 @@ export function ClubPageContent() {
       </Message>
     );
 
-  const clubId = decodeClubId(id);
   const club = query.data?.find(
     (c) => c.platform === platform && c.id === clubId,
   );
   if (!club) {
-    const ref = { platform, clubId };
-    if (isHidden(clubKey(ref)))
-      return <HiddenClubNotice club={ref} backHref={backHref} />;
+    // E.g. right after "Pokaż ponownie": the refetch may still bring the club back.
+    if (query.isFetching) return <ClubListSkeleton />;
     return (
       <Message backHref={backHref}>
         Nie znaleziono wolnych terminów dla tego klubu
@@ -90,7 +93,7 @@ export function ClubPageContent() {
             <HideButton
               club={{ platform, clubId: club.id }}
               name={club.clubName}
-              onHidden={() => router.push(backHref)}
+              onHidden={() => router.replace(backHref)}
             />
           </>
         }
