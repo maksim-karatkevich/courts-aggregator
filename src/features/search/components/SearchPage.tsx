@@ -5,6 +5,7 @@ import { useRouter, useSearchParams } from "next/navigation";
 import type { SearchParams } from "@/lib/types";
 import { ResultsView } from "@/features/club/components/ResultsView";
 import { parseSearchParams, toQueryString } from "../model/search-url";
+import { SEARCH_KEY } from "../hooks/use-search-results";
 import { SearchForm } from "./SearchForm";
 
 // Rendered inside the page <main> (see app/page.tsx), which owns the flex layout.
@@ -13,14 +14,20 @@ export function SearchPage() {
   const queryClient = useQueryClient();
   const sp = useSearchParams();
   const params = parseSearchParams(sp);
-  const loading = useIsFetching({ queryKey: ["search"] }) > 0;
+  const loading = useIsFetching({ queryKey: SEARCH_KEY }) > 0;
 
   function search(p: SearchParams) {
     const qs = toQueryString(p);
     if (params && qs === toQueryString(params)) {
       // Same URL: replace() would be a no-op, so refresh the live availability instead.
       queryClient.invalidateQueries({
-        queryKey: ["search", p.date, p.from, p.to, p.forMinutes],
+        queryKey: SEARCH_KEY,
+        // key shape: ["search", userId, date, from, to, forMinutes]
+        predicate: ({ queryKey: k }) =>
+          k[2] === p.date &&
+          k[3] === p.from &&
+          k[4] === p.to &&
+          k[5] === p.forMinutes,
       });
       return;
     }
