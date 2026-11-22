@@ -19,7 +19,7 @@ vi.mock("next/navigation", () => ({
 }));
 vi.mock("@/features/account/hooks/use-preferences", () => ({
   usePreferences: () => ({
-    prefs: { favorites: [], booked: [] },
+    prefs: { favorites: [], booked: [], hidden: [] },
     failed: false,
   }),
 }));

@@ -5,6 +5,13 @@ export const Platform = {
 
 export type Platform = (typeof Platform)[keyof typeof Platform];
 
+export type HiddenIds = Readonly<Record<Platform, ReadonlySet<string>>>;
+
+export const NO_HIDDEN: HiddenIds = {
+  tenis4u: new Set<string>(),
+  twojtennis: new Set<string>(),
+};
+
 export interface SearchParams {
   date: string; // YYYY-MM-DD
   from: string; // HH:MM

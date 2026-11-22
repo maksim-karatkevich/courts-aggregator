@@ -5,10 +5,13 @@ import { parseClubKey } from "@/features/account/model/club-key";
 import type { ClubRef } from "@/features/account/model/types";
 import {
   addFavorite,
+  getHiddenIds,
   getPreferences,
+  hideClub,
   mergeFavorites,
   recordBookingClick,
   removeFavorite,
+  restoreClub,
 } from "@/features/account/server/repo";
 
 const a: ClubRef = { platform: "tenis4u", clubId: "103" };
@@ -100,7 +103,7 @@ describe("account repo", () => {
     await addFavorite(db, "u2", b);
     await recordBookingClick(db, "u2", b, "Kort 9");
     const p = await getPreferences(db, "u1");
-    expect(p).toEqual({ favorites: [], booked: [] });
+    expect(p).toEqual({ favorites: [], booked: [], hidden: [] });
   });
 
   it("orders booked newest first", async () => {
@@ -122,5 +125,51 @@ describe("account repo", () => {
       "twojtennis:abc",
       "tenis4u:103",
     ]);
+  });
+});
+
+describe("hidden clubs", () => {
+  let db: Db;
+  beforeEach(async () => {
+    db = await createTestDb();
+    await insertUser(db, "u1");
+    await insertUser(db, "u2");
+  });
+
+  it("hideClub twice leaves one row and keeps the latest name", async () => {
+    await hideClub(db, "u1", a, "Old");
+    await hideClub(db, "u1", a, "New");
+    expect((await getPreferences(db, "u1")).hidden).toEqual([
+      { club: "tenis4u:103", name: "New" },
+    ]);
+  });
+
+  it("hidden is newest first", async () => {
+    await hideClub(db, "u1", a, "A");
+    await new Promise((r) => setTimeout(r, 5));
+    await hideClub(db, "u1", b, "B");
+    expect((await getPreferences(db, "u1")).hidden.map((x) => x.club)).toEqual([
+      "twojtennis:abc",
+      "tenis4u:103",
+    ]);
+  });
+
+  it("restoreClub removes only that club and only for that user", async () => {
+    await hideClub(db, "u1", a, "A");
+    await hideClub(db, "u2", a, "A");
+    await restoreClub(db, "u1", a);
+    expect((await getPreferences(db, "u1")).hidden).toEqual([]);
+    expect((await getPreferences(db, "u2")).hidden).toHaveLength(1);
+  });
+
+  it("getHiddenIds splits by platform", async () => {
+    await hideClub(db, "u1", a, "A");
+    await hideClub(db, "u1", b, "B");
+    const result = await getHiddenIds(db, "u1");
+    expect(result.tenis4u.has("103")).toBe(true);
+    expect(result.twojtennis.has("abc")).toBe(true);
+    const none = await getHiddenIds(db, "u2");
+    expect(none.tenis4u.size).toBe(0);
+    expect(none.twojtennis.size).toBe(0);
   });
 });

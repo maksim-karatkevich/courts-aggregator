@@ -27,7 +27,7 @@ function stubFetch() {
     vi.fn(async (_url: string, init?: RequestInit) =>
       init?.method === "PUT" || init?.method === "DELETE"
         ? new Response(null, { status: 500 })
-        : Response.json({ favorites: [], booked: [] }),
+        : Response.json({ favorites: [], booked: [], hidden: [] }),
     ),
   );
 }

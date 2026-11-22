@@ -42,7 +42,7 @@ export function usePreferences(): {
 
   // Stable identity, so consumers can memoize on prefs.
   const localPrefs = useMemo<Preferences>(
-    () => ({ favorites: local, booked: [] }),
+    () => ({ favorites: local, booked: [], hidden: [] }),
     [local],
   );
 
