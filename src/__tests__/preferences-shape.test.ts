@@ -12,18 +12,48 @@ describe("toPreferences", () => {
           lastCourt: "Kort 2",
         },
       ],
+      hidden: [{ club: "tenis4u:2", name: "Club Two" }],
     };
     expect(toPreferences(prefs)).toEqual(prefs);
   });
 
   it("defaults missing or non-array fields to empty arrays", () => {
-    expect(toPreferences(null)).toEqual({ favorites: [], booked: [] });
-    expect(toPreferences("oops")).toEqual({ favorites: [], booked: [] });
-    expect(toPreferences({})).toEqual({ favorites: [], booked: [] });
+    expect(toPreferences(null)).toEqual({
+      favorites: [],
+      booked: [],
+      hidden: [],
+    });
+    expect(toPreferences("oops")).toEqual({
+      favorites: [],
+      booked: [],
+      hidden: [],
+    });
+    expect(toPreferences({})).toEqual({
+      favorites: [],
+      booked: [],
+      hidden: [],
+    });
     expect(toPreferences({ favorites: "x", booked: { club: "a" } })).toEqual({
       favorites: [],
       booked: [],
+      hidden: [],
     });
+  });
+
+  it("keeps only hidden entries with a string club and name", () => {
+    expect(
+      toPreferences({
+        favorites: [],
+        booked: [],
+        hidden: [
+          { club: "tenis4u:1", name: "A" },
+          { club: 5 },
+          "x",
+          { club: "tenis4u:2" },
+        ],
+      }).hidden,
+    ).toEqual([{ club: "tenis4u:1", name: "A" }]);
+    expect(toPreferences({}).hidden).toEqual([]);
   });
 
   it("drops malformed entries and normalizes lastCourt", () => {
@@ -45,6 +75,7 @@ describe("toPreferences", () => {
           lastCourt: null,
         },
       ],
+      hidden: [],
     });
   });
 });

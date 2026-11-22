@@ -8,9 +8,37 @@ vi.mock("@/features/account/components/StarButton", () => ({
   StarButton: () => <button type="button">star</button>,
 }));
 
+const hiddenMock = vi.hoisted(() => ({
+  enabled: false,
+  hide: vi.fn(),
+}));
+vi.mock("@/features/account/hooks/use-hidden-clubs", () => ({
+  useHiddenClubs: () => ({
+    enabled: hiddenMock.enabled,
+    hidden: [],
+    isHidden: () => false,
+    hide: hiddenMock.hide,
+    restore: vi.fn(),
+  }),
+}));
+
+const favoritesMock = vi.hoisted(() => ({ keys: new Set<string>() }));
+vi.mock("@/features/account/hooks/use-favorites", () => ({
+  useFavorites: () => ({
+    isFavorite: (key: string) => favoritesMock.keys.has(key),
+    toggle: vi.fn(),
+    ready: true,
+  }),
+}));
+
 import { ClubCard } from "@/features/club/components/ClubCard";
 
-afterEach(cleanup);
+afterEach(() => {
+  cleanup();
+  hiddenMock.enabled = false;
+  hiddenMock.hide.mockClear();
+  favoritesMock.keys.clear();
+});
 
 const club: ClubResult = {
   id: "c1",
@@ -100,6 +128,41 @@ describe("ClubCard", () => {
   it("has no booking link", () => {
     const { container } = setup();
     expect(container.querySelector("a")).toBeNull();
+  });
+});
+
+describe("ClubCard hide button", () => {
+  it("is absent when hiding is not enabled", () => {
+    setup();
+    expect(screen.queryByRole("button", { name: "Ukryj klub" })).toBeNull();
+  });
+
+  it("hides the club without opening it", () => {
+    hiddenMock.enabled = true;
+    const { onOpen } = setup();
+    fireEvent.click(screen.getByRole("button", { name: "Ukryj klub" }));
+    expect(hiddenMock.hide).toHaveBeenCalledWith(
+      { platform: Platform.Tenis4u, clubId: "c1" },
+      "Klub Testowy",
+    );
+    expect(onOpen).not.toHaveBeenCalled();
+  });
+
+  it("is absent for a favorite club", () => {
+    hiddenMock.enabled = true;
+    favoritesMock.keys.add("tenis4u:c1");
+    setup({ favorite: true });
+    expect(screen.queryByRole("button", { name: "Ukryj klub" })).toBeNull();
+  });
+
+  it("pads the 16px icon into a larger touch target", () => {
+    hiddenMock.enabled = true;
+    setup();
+    const button = screen.getByRole("button", { name: "Ukryj klub" });
+    expect(button.className).toContain("p-1.5");
+    expect(button.querySelector("svg")?.getAttribute("class")).toContain(
+      "size-4",
+    );
   });
 });
 

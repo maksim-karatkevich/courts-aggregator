@@ -19,3 +19,7 @@ export const mergeSchema = z.object({
     )
     .max(200),
 });
+
+export const hideBodySchema = z.object({
+  name: z.string().trim().min(1).max(120),
+});

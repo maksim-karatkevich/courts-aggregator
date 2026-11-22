@@ -1,3 +1,4 @@
+import { loadHiddenIds } from "@/features/account/server/hidden-for-request";
 import { searchAllProviders } from "@/lib/search";
 import { DURATIONS, type SearchParams } from "@/lib/types";
 import { NextResponse } from "next/server";
@@ -27,6 +28,11 @@ export async function GET(request: Request) {
 
   const params: SearchParams = { date, from, to, forMinutes };
 
-  const { results } = await searchAllProviders(params);
-  return NextResponse.json(results);
+  const hidden = await loadHiddenIds(request);
+  const { results } = await searchAllProviders(params, hidden);
+
+  // Results depend on the signed-in user's hidden clubs: never share-cache.
+  return NextResponse.json(results, {
+    headers: { "Cache-Control": "private, no-store" },
+  });
 }

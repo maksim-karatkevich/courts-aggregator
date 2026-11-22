@@ -1,6 +1,12 @@
 // @vitest-environment jsdom
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { cleanup, render, screen, waitFor } from "@testing-library/react";
+import {
+  cleanup,
+  fireEvent,
+  render,
+  screen,
+  waitFor,
+} from "@testing-library/react";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import type { ReactNode } from "react";
 import { Platform, type ClubResult } from "@/lib/types";
@@ -10,6 +16,22 @@ let routeId = "c1";
 vi.mock("next/navigation", () => ({
   useParams: () => ({ id: routeId }),
   useSearchParams: () => new URLSearchParams(search),
+  useRouter: () => ({ push, replace }),
+}));
+
+const push = vi.fn();
+const replace = vi.fn();
+const hide = vi.fn();
+const restore = vi.fn();
+let hiddenState = { enabled: false, hidden: false };
+vi.mock("@/features/account/hooks/use-hidden-clubs", () => ({
+  useHiddenClubs: () => ({
+    enabled: hiddenState.enabled,
+    hidden: [],
+    isHidden: () => hiddenState.hidden,
+    hide,
+    restore,
+  }),
 }));
 
 const panelProps = vi.fn();
@@ -23,6 +45,11 @@ vi.mock("@/features/calendar/components/CalendarPanel", () => ({
       </div>
     );
   },
+}));
+
+const sessionState = vi.hoisted(() => ({ userId: null, ready: true }));
+vi.mock("@/features/account/hooks/use-session-state", () => ({
+  useSessionState: () => sessionState,
 }));
 
 vi.mock("@/features/club/components/ClubListSkeleton", () => ({
@@ -50,11 +77,12 @@ function renderPage() {
   const client = new QueryClient({
     defaultOptions: { queries: { retry: false } },
   });
-  return render(
+  const utils = render(
     <QueryClientProvider client={client}>
       <ClubPageContent />
     </QueryClientProvider>,
   );
+  return { client, ...utils };
 }
 
 beforeEach(() => {
@@ -62,6 +90,12 @@ beforeEach(() => {
   vi.stubGlobal("fetch", fetchMock);
   panelProps.mockClear();
   routeId = "c1";
+  push.mockClear();
+  replace.mockClear();
+  hide.mockClear();
+  restore.mockClear();
+  hiddenState = { enabled: false, hidden: false };
+  sessionState.ready = true;
 });
 
 afterEach(() => {
@@ -214,5 +248,81 @@ describe("ClubPageContent", () => {
     fetchMock.mockReturnValue(new Promise(() => {}));
     renderPage();
     expect(screen.getByTestId("skeleton")).toBeTruthy();
+  });
+
+  it("shows the skeleton, not the not-found message, while the session resolves", () => {
+    search = "platform=tenis4u&date=2026-10-20";
+    sessionState.ready = false;
+    ok([]);
+    renderPage();
+    expect(screen.getByTestId("skeleton")).toBeTruthy();
+    expect(screen.queryByText(/Nie znaleziono wolnych terminów/)).toBeNull();
+    expect(fetchMock).not.toHaveBeenCalled();
+  });
+
+  it("shows the hidden notice for a hidden club missing from results", async () => {
+    search = "platform=tenis4u&date=2026-10-20";
+    hiddenState = { enabled: true, hidden: true };
+    ok([]);
+    renderPage();
+    expect(await screen.findByText("Ten klub jest ukryty")).toBeTruthy();
+    expect(screen.queryByText(/Nie znaleziono wolnych terminów/)).toBeNull();
+    fireEvent.click(screen.getByRole("button", { name: "Pokaż ponownie" }));
+    expect(restore).toHaveBeenCalledWith({
+      platform: "tenis4u",
+      clubId: "c1",
+    });
+  });
+
+  it("keeps the not-found message when the club is not hidden", async () => {
+    search = "platform=tenis4u&date=2026-10-20";
+    ok([]);
+    renderPage();
+    expect(
+      await screen.findByText("Nie znaleziono wolnych terminów dla tego klubu"),
+    ).toBeTruthy();
+    expect(screen.queryByText("Ten klub jest ukryty")).toBeNull();
+  });
+
+  it("shows the hidden notice even when cached results still list the club", async () => {
+    search = "platform=tenis4u&date=2026-10-20";
+    hiddenState = { enabled: true, hidden: true };
+    ok([club]);
+    renderPage();
+    expect(await screen.findByText("Ten klub jest ukryty")).toBeTruthy();
+    expect(screen.queryByText("Klub Testowy")).toBeNull();
+  });
+
+  it("shows the skeleton while refetching a missing club", async () => {
+    search = "platform=tenis4u&date=2026-10-20";
+    ok([]);
+    const { client } = renderPage();
+    await screen.findByText("Nie znaleziono wolnych terminów dla tego klubu");
+    fetchMock.mockReturnValue(new Promise(() => {}));
+    void client.invalidateQueries();
+    expect(await screen.findByTestId("skeleton")).toBeTruthy();
+    expect(screen.queryByText(/Nie znaleziono wolnych terminów/)).toBeNull();
+  });
+
+  it("hiding from the club page goes back to results", async () => {
+    search = "platform=tenis4u&date=2026-10-20";
+    hiddenState = { enabled: true, hidden: false };
+    ok([club]);
+    renderPage();
+    fireEvent.click(await screen.findByRole("button", { name: "Ukryj klub" }));
+    expect(hide).toHaveBeenCalledWith(
+      { platform: "tenis4u", clubId: "c1" },
+      "Klub Testowy",
+    );
+    expect(replace).toHaveBeenCalledWith("/");
+    expect(push).not.toHaveBeenCalled();
+  });
+
+  it("signed out: no hide button on the club page", async () => {
+    search = "platform=tenis4u&date=2026-10-20";
+    ok([club]);
+    renderPage();
+    await screen.findByText("Klub Testowy");
+    expect(screen.queryByRole("button", { name: "Ukryj klub" })).toBeNull();
   });
 });

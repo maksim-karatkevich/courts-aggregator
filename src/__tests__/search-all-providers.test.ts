@@ -48,8 +48,17 @@ describe("searchAllProviders", () => {
       results: [a, b],
       failed: [],
     });
-    expect(tenis4u).toHaveBeenCalledWith(params);
-    expect(twojtennis).toHaveBeenCalledWith(params);
+    expect(tenis4u).toHaveBeenCalledWith(params, new Set());
+    expect(twojtennis).toHaveBeenCalledWith(params, new Set());
+  });
+
+  it("passes each provider its hidden ids", async () => {
+    await searchAllProviders(params, {
+      tenis4u: new Set(["103"]),
+      twojtennis: new Set(["abc"]),
+    });
+    expect(tenis4u).toHaveBeenCalledWith(params, new Set(["103"]));
+    expect(twojtennis).toHaveBeenCalledWith(params, new Set(["abc"]));
   });
 
   it("reports a rejected provider in failed and keeps the other", async () => {

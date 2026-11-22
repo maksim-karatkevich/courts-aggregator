@@ -19,6 +19,10 @@ vi.mock("@/lib/auth", () => ({
 
 import { GET as getPrefs } from "@/app/api/me/preferences/route";
 import { PUT, DELETE } from "@/app/api/me/favorites/[platform]/[clubId]/route";
+import {
+  PUT as hide,
+  DELETE as unhide,
+} from "@/app/api/me/hidden/[platform]/[clubId]/route";
 import { POST as merge } from "@/app/api/me/favorites/merge/route";
 import { POST as click } from "@/app/api/me/booking-clicks/route";
 
@@ -28,6 +32,11 @@ const params = (platform: string, clubId: string) => ({
 const post = (url: string, body: unknown) =>
   new Request(`http://x${url}`, {
     method: "POST",
+    body: typeof body === "string" ? body : JSON.stringify(body),
+  });
+const put = (body: unknown) =>
+  new Request("http://x/api/me/hidden", {
+    method: "PUT",
     body: typeof body === "string" ? body : JSON.stringify(body),
   });
 const req = (method: string) => new Request("http://x/api/me", { method });
@@ -49,6 +58,12 @@ describe("signed out", () => {
     expect((await DELETE(req("DELETE"), params("tenis4u", "1"))).status).toBe(
       401,
     );
+    expect(
+      (await hide(put({ name: "X" }), params("tenis4u", "1"))).status,
+    ).toBe(401);
+    expect((await unhide(req("DELETE"), params("tenis4u", "1"))).status).toBe(
+      401,
+    );
     expect((await merge(post("/m", { favorites: [] }))).status).toBe(401);
     expect(
       (await click(post("/c", { platform: "tenis4u", clubId: "1" }))).status,
@@ -59,6 +74,25 @@ describe("signed out", () => {
 describe("validation", () => {
   it("PUT with unknown platform is 400", async () => {
     expect((await PUT(req("PUT"), params("foo", "1"))).status).toBe(400);
+  });
+  it("hide with a whitespace-only name is 400", async () => {
+    const res = await hide(put({ name: "   " }), params("tenis4u", "1"));
+    expect(res.status).toBe(400);
+  });
+  it("hide with a 121-char name is 400", async () => {
+    const res = await hide(
+      put({ name: "x".repeat(121) }),
+      params("tenis4u", "1"),
+    );
+    expect(res.status).toBe(400);
+  });
+  it("hide with malformed JSON is 400", async () => {
+    expect((await hide(put("{nope"), params("tenis4u", "1"))).status).toBe(400);
+  });
+  it("hide with unknown platform is 400", async () => {
+    expect((await hide(put({ name: "X" }), params("foo", "1"))).status).toBe(
+      400,
+    );
   });
   it("booking click with 65-char court is 400", async () => {
     const res = await click(
@@ -99,6 +133,20 @@ describe("signed in", () => {
       204,
     );
     expect((await (await getPrefs(req("GET"))).json()).favorites).toEqual([]);
+  });
+  it("hide then GET preferences includes it; DELETE removes it", async () => {
+    const res = await hide(
+      put({ name: "  Klub X  " }),
+      params("tenis4u", "103"),
+    );
+    expect(res.status).toBe(204);
+    expect((await (await getPrefs(req("GET"))).json()).hidden).toEqual([
+      { club: "tenis4u:103", name: "Klub X" },
+    ]);
+    expect((await unhide(req("DELETE"), params("tenis4u", "103"))).status).toBe(
+      204,
+    );
+    expect((await (await getPrefs(req("GET"))).json()).hidden).toEqual([]);
   });
   it("merge returns the combined list", async () => {
     await PUT(req("PUT"), params("tenis4u", "1"));

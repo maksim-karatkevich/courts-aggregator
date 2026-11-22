@@ -1,6 +1,6 @@
 import { describe, it, expect } from "vitest";
 import { count, eq } from "drizzle-orm";
-import { bookingPreference, favorite, user } from "@/db/schema";
+import { bookingPreference, favorite, hiddenClub, user } from "@/db/schema";
 import { createTestDb, insertUser } from "./helpers/test-db";
 
 describe("db schema", () => {
@@ -23,6 +23,13 @@ describe("db schema", () => {
       lastClickedAt: new Date(),
     });
 
+    await db.insert(hiddenClub).values({
+      userId: "u1",
+      platform: "tenis4u",
+      clubId: "c1",
+      clubName: "Club One",
+    });
+
     await db.delete(user).where(eq(user.id, "u1"));
 
     expect(
@@ -33,6 +40,9 @@ describe("db schema", () => {
         .select()
         .from(bookingPreference)
         .where(eq(bookingPreference.userId, "u1")),
+    ).toHaveLength(0);
+    expect(
+      await db.select().from(hiddenClub).where(eq(hiddenClub.userId, "u1")),
     ).toHaveLength(0);
   });
 });

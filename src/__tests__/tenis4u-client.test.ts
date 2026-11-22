@@ -183,4 +183,24 @@ describe("searchTenis4u", () => {
       "no Kraków tennis clubs",
     );
   });
+
+  it("does not fetch occupancy for hidden clubs", async () => {
+    const fetchMock = stubFetch(routes());
+    expect(await searchTenis4u(params, new Set(["103", "204"]))).toEqual([]);
+    const urls = fetchMock.mock.calls.map(([url]) => url);
+    expect(urls).not.toContain(occupancyUrl(103));
+    expect(urls).not.toContain(occupancyUrl(204));
+    expect(urls).toContain(occupancyUrl(110));
+  });
+
+  it("all clubs hidden returns [] with no occupancy calls", async () => {
+    const fetchMock = stubFetch(routes());
+    const all = new Set(CLUB_IDS.map(String));
+    expect(await searchTenis4u(params, all)).toEqual([]);
+    expect(fetchMock.mock.calls.map(([url]) => url)).toEqual([courtListUrl]);
+  });
+
+  it("no hidden set behaves as before", async () => {
+    expect(await searchTenis4u(params)).toEqual([club103]);
+  });
 });

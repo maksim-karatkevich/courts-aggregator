@@ -6,4 +6,9 @@ export type BookedClub = {
   lastClickedAt: string;
   lastCourt: string | null;
 };
-export type Preferences = { favorites: string[]; booked: BookedClub[] };
+export type HiddenClub = { club: string; name: string };
+export type Preferences = {
+  favorites: string[];
+  booked: BookedClub[];
+  hidden: HiddenClub[];
+};

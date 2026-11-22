@@ -1,4 +1,5 @@
 import { ClubResult, Platform } from "@/lib/types";
+import { HideButton } from "@/features/account/components/HideButton";
 import { StarButton } from "@/features/account/components/StarButton";
 import {
   formatCourtCount,
@@ -33,6 +34,10 @@ export function ClubCard({
       className={`flex items-center gap-1 rounded-lg border border-l-4 pl-2 ${border} ${selected ? "bg-blue-50 dark:bg-blue-950/40" : "bg-card"}`}
     >
       <StarButton club={{ platform: club.platform, clubId: club.id }} />
+      <HideButton
+        club={{ platform: club.platform, clubId: club.id }}
+        name={club.clubName}
+      />
       <button
         type="button"
         aria-current={selected ? "true" : undefined}
