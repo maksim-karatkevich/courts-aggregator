@@ -137,6 +137,16 @@ describe("ClubCard hide button", () => {
     );
     expect(onOpen).not.toHaveBeenCalled();
   });
+
+  it("pads the 16px icon into a larger touch target", () => {
+    hiddenMock.enabled = true;
+    setup();
+    const button = screen.getByRole("button", { name: "Ukryj klub" });
+    expect(button.className).toContain("p-1.5");
+    expect(button.querySelector("svg")?.getAttribute("class")).toContain(
+      "size-4",
+    );
+  });
 });
 
 describe("ClubCard accessibility", () => {

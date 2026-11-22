@@ -63,9 +63,18 @@ afterEach(() => {
 });
 
 describe("HideToast", () => {
-  it("renders nothing without a toast", () => {
+  it("keeps an empty status region without a toast", () => {
     setup();
-    expect(screen.queryByRole("status")).toBeNull();
+    expect(screen.getByRole("status").textContent).toBe("");
+    expect(screen.queryByRole("button", { name: "Cofnij" })).toBeNull();
+  });
+
+  it("fills the already-mounted status region so it gets announced", () => {
+    const { client } = setup();
+    const region = screen.getByRole("status");
+    show(client, "Ukryto Klub A", a);
+    expect(screen.getByRole("status")).toBe(region);
+    expect(region.textContent).toContain("Ukryto Klub A");
   });
 
   it("restores the club on Cofnij and disappears", () => {
@@ -75,20 +84,22 @@ describe("HideToast", () => {
     fireEvent.click(screen.getByRole("button", { name: "Cofnij" }));
     flush();
     expect(restore).toHaveBeenCalledWith(a);
-    expect(screen.queryByRole("status")).toBeNull();
+    expect(screen.getByRole("status").textContent).toBe("");
   });
 
   it("has no Cofnij when there is nothing to undo", () => {
     const { client } = setup();
     show(client, "Przywrócono Klub A", null);
-    expect(screen.getByRole("status")).toBeTruthy();
+    expect(screen.getByRole("status").textContent).toContain(
+      "Przywrócono Klub A",
+    );
     expect(screen.queryByRole("button", { name: "Cofnij" })).toBeNull();
   });
 
   it("disappears after 6 seconds", async () => {
     const { client } = setup();
     show(client, "Ukryto Klub A", a);
-    expect(screen.getByRole("status")).toBeTruthy();
+    expect(screen.getByRole("status").textContent).toContain("Ukryto Klub A");
     await act(async () => {
       await vi.advanceTimersByTimeAsync(6000);
     });
@@ -96,7 +107,7 @@ describe("HideToast", () => {
     await act(async () => {
       await vi.advanceTimersByTimeAsync(100);
     });
-    expect(screen.queryByRole("status")).toBeNull();
+    expect(screen.getByRole("status").textContent).toBe("");
   });
 
   it("has no a11y violations", async () => {

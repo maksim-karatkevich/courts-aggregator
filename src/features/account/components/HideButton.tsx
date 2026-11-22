@@ -24,7 +24,7 @@ export function HideButton({
         hide(club, name);
         onHidden?.();
       }}
-      className="shrink-0 text-muted-foreground transition-colors hover:text-foreground"
+      className="shrink-0 rounded-md p-1.5 text-muted-foreground transition-colors hover:text-foreground"
     >
       <EyeOff aria-hidden className="size-4" />
     </button>

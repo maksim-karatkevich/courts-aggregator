@@ -17,26 +17,29 @@ export function HideToast() {
     initialData: null,
     staleTime: Infinity,
   });
-  if (!toast) return null;
-
-  const { undo } = toast;
+  const undo = toast?.undo;
+  // The live region stays mounted and empty, so screen readers announce what gets put in it.
   return (
     <div
       role="status"
-      className="fixed inset-x-4 bottom-4 z-50 mx-auto flex w-fit max-w-md items-center gap-3 rounded-lg border bg-card px-4 py-2 text-sm shadow-lg"
+      className="fixed inset-x-4 bottom-4 z-50 mx-auto w-fit max-w-md"
     >
-      <span className="min-w-0">{toast.message}</span>
-      {undo && (
-        <button
-          type="button"
-          onClick={() => {
-            void restore(undo);
-            dismissHideToast(queryClient);
-          }}
-          className="shrink-0 font-semibold text-blue-600 hover:underline"
-        >
-          Cofnij
-        </button>
+      {toast && (
+        <div className="flex items-center gap-3 rounded-lg border bg-card px-4 py-2 text-sm shadow-lg">
+          <span className="min-w-0">{toast.message}</span>
+          {undo && (
+            <button
+              type="button"
+              onClick={() => {
+                void restore(undo);
+                dismissHideToast(queryClient);
+              }}
+              className="shrink-0 font-semibold text-blue-600 hover:underline"
+            >
+              Cofnij
+            </button>
+          )}
+        </div>
       )}
     </div>
   );
