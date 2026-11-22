@@ -16,6 +16,9 @@ export type RestoreOutcome = "shown" | "no-slots" | "failed";
 
 const EMPTY: HiddenClub[] = [];
 
+// Hide flows still in progress, per club key, so a restore can wait for the PUT to settle.
+const pendingHides = new Map<string, Promise<void>>();
+
 // Always read from the cache at call time, so rapid calls never act on a stale closure.
 function currentHidden(queryClient: QueryClient): HiddenClub[] {
   return queryClient.getQueryData<Preferences>(PREFS_KEY)?.hidden ?? EMPTY;
@@ -69,7 +72,7 @@ export function useHiddenClubs(): {
     (ref: ClubRef, name: string) => {
       if (!enabled) return;
       const key = clubKey(ref);
-      void (async () => {
+      const request = (async () => {
         await queryClient.cancelQueries({ queryKey: PREFS_KEY });
         setHidden(queryClient, (list) => [
           { club: key, name },
@@ -86,6 +89,10 @@ export function useHiddenClubs(): {
         }
         void queryClient.invalidateQueries({ queryKey: PREFS_KEY });
       })();
+      pendingHides.set(key, request);
+      void request.finally(() => {
+        if (pendingHides.get(key) === request) pendingHides.delete(key);
+      });
     },
     [queryClient, enabled],
   );
@@ -97,6 +104,13 @@ export function useHiddenClubs(): {
       await queryClient.cancelQueries({ queryKey: PREFS_KEY });
       const entry = currentHidden(queryClient).find((h) => h.club === key);
       setHidden(queryClient, (list) => list.filter((h) => h.club !== key));
+      // An undo right after hiding must not reach the server before the PUT does.
+      const pendingHide = pendingHides.get(key);
+      if (pendingHide) {
+        await pendingHide.catch(() => {});
+        // The hide's own preferences refetch would bring the club back; ours follows.
+        await queryClient.cancelQueries({ queryKey: PREFS_KEY });
+      }
       try {
         await restoreClubRequest(ref);
       } catch {
@@ -109,15 +123,19 @@ export function useHiddenClubs(): {
         return "failed";
       }
 
-      // Decide per query: only searches whose data lacks the club are stale now. Inactive
-      // ones are marked stale and refetch on mount; if none lacks it (undo), nothing refetches.
+      // Decide per query: only searches whose data lacks the club are stale now, plus any
+      // fetch in flight (it may have started while the club was hidden; invalidating restarts
+      // it). Inactive ones are marked stale and refetch on mount; if none lacks it (undo),
+      // nothing refetches.
       let outcome: RestoreOutcome = "shown";
       let refetched = true;
       try {
         await queryClient.invalidateQueries(
           {
             queryKey: SEARCH_KEY,
-            predicate: (q) => !listsClub(q.state.data as ClubResult[], key),
+            predicate: (q) =>
+              q.state.fetchStatus === "fetching" ||
+              !listsClub(q.state.data as ClubResult[], key),
           },
           { throwOnError: true },
         );

@@ -226,6 +226,54 @@ describe("restore", () => {
     expect(outcome).toBe("no-slots");
   });
 
+  it("restarts an in-flight search that still lists the club", async () => {
+    const { queryClient, hook } = setup();
+    queryClient.setQueryData(SEARCH, [result("103")]);
+    // The first fetch (started before the restore) hangs; the restarted one excludes nothing.
+    let n = 0;
+    const queryFn = vi.fn(() =>
+      ++n === 1
+        ? new Promise<ClubResult[]>(() => {})
+        : Promise.resolve([] as ClubResult[]),
+    );
+    observed(queryClient, queryFn);
+    void queryClient.refetchQueries({ queryKey: SEARCH });
+    await waitFor(() =>
+      expect(queryClient.getQueryState(SEARCH)?.fetchStatus).toBe("fetching"),
+    );
+    let outcome;
+    await act(async () => {
+      outcome = await hook.result.current.restore(a);
+    });
+    expect(queryFn).toHaveBeenCalledTimes(2);
+    expect(outcome).toBe("no-slots");
+    expect(queryClient.getQueryData(SEARCH)).toEqual([]);
+  });
+
+  it("waits for a pending hide before sending the DELETE", async () => {
+    const { hook } = setup([]);
+    let releasePut!: () => void;
+    const putGate = new Promise<void>((r) => (releasePut = r));
+    const fetchMock = vi.mocked(fetch);
+    const base = fetchMock.getMockImplementation()!;
+    fetchMock.mockImplementation(async (url, init) => {
+      if (init?.method === "PUT") await putGate;
+      return base(url, init);
+    });
+    act(() => hook.result.current.hide(a, "Klub A"));
+    let restored!: Promise<unknown>;
+    act(() => {
+      restored = hook.result.current.restore(a);
+    });
+    await new Promise((r) => setTimeout(r, 20));
+    expect(calls.some((c) => c.method === "DELETE")).toBe(false);
+    releasePut();
+    await act(async () => {
+      await restored;
+    });
+    expect(calls.map((c) => c.method)).toEqual(["PUT", "DELETE"]);
+  });
+
   it("is shown without a toast when no search is active", async () => {
     const { queryClient, hook } = setup();
     queryClient.setQueryData(SEARCH, []);
