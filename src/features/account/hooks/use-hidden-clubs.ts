@@ -31,15 +31,21 @@ function setHidden(
   });
 }
 
-// Any cached search (any user, any window) listing the club. Only decides whether to refetch.
-function resultsContain(queryClient: QueryClient, key: string): boolean {
-  return queryClient
-    .getQueriesData<ClubResult[]>({ queryKey: SEARCH_KEY })
-    .some(([, data]) =>
-      data?.some(
-        (item) => clubKey({ platform: item.platform, clubId: item.id }) === key,
-      ),
-    );
+function listsClub(data: ClubResult[] | undefined, key: string): boolean {
+  return (
+    data?.some(
+      (item) => clubKey({ platform: item.platform, clubId: item.id }) === key,
+    ) ?? false
+  );
+}
+
+// The searches on screen. Only they decide "shown" vs "no-slots": a cached window the user
+// isn't looking at says nothing about what they will see.
+function activeSearches(queryClient: QueryClient) {
+  return queryClient.getQueriesData<ClubResult[]>({
+    queryKey: SEARCH_KEY,
+    type: "active",
+  });
 }
 
 export function useHiddenClubs(): {
@@ -103,27 +109,35 @@ export function useHiddenClubs(): {
         return "failed";
       }
 
+      // Decide per query: only searches whose data lacks the club are stale now. Inactive
+      // ones are marked stale and refetch on mount; if none lacks it (undo), nothing refetches.
       let outcome: RestoreOutcome = "shown";
-      if (!resultsContain(queryClient, key)) {
-        let refetched = true;
-        try {
-          await queryClient.invalidateQueries(
-            { queryKey: SEARCH_KEY },
-            { throwOnError: true },
-          );
-        } catch {
-          // The DB is already correct; a failed refetch just means we can't confirm slots.
-          refetched = false;
-        }
-        if (refetched && !resultsContain(queryClient, key)) {
-          const name = entry?.name ?? key;
-          showHideToast(
-            queryClient,
-            `${name} jest znowu widoczny — brak wolnych terminów w tym oknie`,
-            null,
-          );
-          outcome = "no-slots";
-        }
+      let refetched = true;
+      try {
+        await queryClient.invalidateQueries(
+          {
+            queryKey: SEARCH_KEY,
+            predicate: (q) => !listsClub(q.state.data as ClubResult[], key),
+          },
+          { throwOnError: true },
+        );
+      } catch {
+        // The DB is already correct; a failed refetch just means we can't confirm slots.
+        refetched = false;
+      }
+      const active = activeSearches(queryClient);
+      if (
+        refetched &&
+        active.length > 0 &&
+        !active.some(([, data]) => listsClub(data, key))
+      ) {
+        const name = entry?.name ?? key;
+        showHideToast(
+          queryClient,
+          `${name} jest znowu widoczny — brak wolnych terminów w tym oknie`,
+          null,
+        );
+        outcome = "no-slots";
       }
       void queryClient.invalidateQueries({ queryKey: PREFS_KEY });
       return outcome;

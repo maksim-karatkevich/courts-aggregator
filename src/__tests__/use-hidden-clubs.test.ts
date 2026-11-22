@@ -210,6 +210,33 @@ describe("restore", () => {
     expect(toast(queryClient)).toBeFalsy();
   });
 
+  it("refetches an active query lacking the club even when an inactive one lists it", async () => {
+    const { queryClient, hook } = setup();
+    const W1 = ["search", "u1", "2026-11-21", "10:00", "12:00", 60];
+    queryClient.setQueryData(W1, [result("103")]); // no observer: inactive
+    const queryFn = vi.fn(async () => [] as ClubResult[]);
+    const obs = observed(queryClient, queryFn);
+    await waitFor(() => expect(obs.result.current.isSuccess).toBe(true));
+    queryFn.mockClear();
+    let outcome;
+    await act(async () => {
+      outcome = await hook.result.current.restore(a);
+    });
+    expect(queryFn).toHaveBeenCalledTimes(1);
+    expect(outcome).toBe("no-slots");
+  });
+
+  it("is shown without a toast when no search is active", async () => {
+    const { queryClient, hook } = setup();
+    queryClient.setQueryData(SEARCH, []);
+    let outcome;
+    await act(async () => {
+      outcome = await hook.result.current.restore(a);
+    });
+    expect(outcome).toBe("shown");
+    expect(toast(queryClient)).toBeFalsy();
+  });
+
   it("rolls back on a failed DELETE", async () => {
     status.DELETE = 500;
     const { queryClient, hook } = setup();
