@@ -23,9 +23,9 @@ export function HideToast() {
   return (
     <div
       role="status"
-      className="fixed bottom-4 left-1/2 z-50 flex -translate-x-1/2 items-center gap-3 rounded-lg border bg-card px-4 py-2 text-sm shadow-lg"
+      className="fixed inset-x-4 bottom-4 z-50 mx-auto flex w-fit max-w-md items-center gap-3 rounded-lg border bg-card px-4 py-2 text-sm shadow-lg"
     >
-      <span>{toast.message}</span>
+      <span className="min-w-0">{toast.message}</span>
       {undo && (
         <button
           type="button"
@@ -33,7 +33,7 @@ export function HideToast() {
             void restore(undo);
             dismissHideToast(queryClient);
           }}
-          className="font-semibold text-blue-600 hover:underline"
+          className="shrink-0 font-semibold text-blue-600 hover:underline"
         >
           Cofnij
         </button>
