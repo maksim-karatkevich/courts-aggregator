@@ -1,15 +1,21 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { Platform, type ClubResult } from "@/lib/types";
+import { NO_HIDDEN, Platform, type ClubResult } from "@/lib/types";
 
 // Mock the provider modules, not fetch: this file tests only the route's own
 // job (validation, defaults, merging, surviving a provider failure).
 vi.mock("@/lib/api/tenis4u", () => ({ searchTenis4u: vi.fn() }));
 vi.mock("@/lib/api/twojtennis", () => ({ searchTwojTennis: vi.fn() }));
 
+vi.mock("@/features/account/server/hidden-for-request", () => ({
+  loadHiddenIds: vi.fn(),
+}));
+
 import { GET } from "@/app/api/search/route";
+import { loadHiddenIds } from "@/features/account/server/hidden-for-request";
 import { searchTenis4u } from "@/lib/api/tenis4u";
 import { searchTwojTennis } from "@/lib/api/twojtennis";
 
+const hidden = vi.mocked(loadHiddenIds);
 const tenis4u = vi.mocked(searchTenis4u);
 const twojtennis = vi.mocked(searchTwojTennis);
 
@@ -30,6 +36,7 @@ const valid = "date=2026-10-25&from=07:00&to=23:00&forMinutes=120";
 let consoleError: ReturnType<typeof vi.spyOn>;
 
 beforeEach(() => {
+  hidden.mockReset().mockResolvedValue(NO_HIDDEN);
   tenis4u.mockReset().mockResolvedValue([]);
   twojtennis.mockReset().mockResolvedValue([]);
   consoleError = vi.spyOn(console, "error").mockImplementation(() => {});
@@ -45,6 +52,7 @@ describe("validation", () => {
     expect(await res.json()).toEqual({ error: "Invalid search params" });
     expect(tenis4u).not.toHaveBeenCalled();
     expect(twojtennis).not.toHaveBeenCalled();
+    expect(hidden).not.toHaveBeenCalled();
   });
 
   it("400 for bad from / to", async () => {
@@ -66,8 +74,29 @@ describe("search", () => {
       to: "23:00",
       forMinutes: 120,
     };
-    expect(tenis4u).toHaveBeenCalledWith(expected);
-    expect(twojtennis).toHaveBeenCalledWith(expected);
+    expect(tenis4u).toHaveBeenCalledWith(expected, new Set());
+    expect(twojtennis).toHaveBeenCalledWith(expected, new Set());
+  });
+
+  it("passes each provider its hidden ids", async () => {
+    hidden.mockResolvedValue({
+      tenis4u: new Set(["103"]),
+      twojtennis: new Set(["abc"]),
+    });
+    await get(valid);
+    const expected = {
+      date: "2026-10-25",
+      from: "07:00",
+      to: "23:00",
+      forMinutes: 120,
+    };
+    expect(tenis4u).toHaveBeenCalledWith(expected, new Set(["103"]));
+    expect(twojtennis).toHaveBeenCalledWith(expected, new Set(["abc"]));
+  });
+
+  it("response is private, no-store", async () => {
+    const res = await get(valid);
+    expect(res.headers.get("Cache-Control")).toBe("private, no-store");
   });
 
   it("merges both providers, tenis4u first", async () => {
