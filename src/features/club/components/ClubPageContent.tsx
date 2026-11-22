@@ -1,7 +1,6 @@
 "use client";
 
-import Link from "next/link";
-import { useParams, useSearchParams } from "next/navigation";
+import { useParams, useRouter, useSearchParams } from "next/navigation";
 import { format } from "date-fns";
 import { Platform } from "@/lib/types";
 import { CalendarPanel } from "@/features/calendar/components/CalendarPanel";
@@ -11,21 +10,15 @@ import {
   toQueryString,
   toSearchParams,
 } from "@/features/search/model/search-url";
+import { HideButton } from "@/features/account/components/HideButton";
+import { useHiddenClubs } from "@/features/account/hooks/use-hidden-clubs";
+import { clubKey } from "@/features/account/model/club-key";
+import { BackLink } from "./BackLink";
 import { ClubListSkeleton } from "./ClubListSkeleton";
+import { HiddenClubNotice } from "./HiddenClubNotice";
 import { decodeClubId } from "../club-href";
 
 const PLATFORMS: readonly string[] = Object.values(Platform);
-
-function BackLink({ href }: { href: string }) {
-  return (
-    <Link
-      href={href}
-      className="shrink-0 text-sm text-muted-foreground hover:text-foreground"
-    >
-      ← Wyniki
-    </Link>
-  );
-}
 
 function Message({
   children,
@@ -47,6 +40,8 @@ function Message({
 export function ClubPageContent() {
   const { id } = useParams<{ id: string }>();
   const sp = useSearchParams();
+  const router = useRouter();
+  const { isHidden } = useHiddenClubs();
   const rawPlatform = sp.get("platform");
   const platform = PLATFORMS.includes(rawPlatform ?? "")
     ? (rawPlatform as Platform)
@@ -67,15 +62,20 @@ export function ClubPageContent() {
       </Message>
     );
 
+  const clubId = decodeClubId(id);
   const club = query.data?.find(
-    (c) => c.platform === platform && c.id === decodeClubId(id),
+    (c) => c.platform === platform && c.id === clubId,
   );
-  if (!club)
+  if (!club) {
+    const ref = { platform, clubId };
+    if (isHidden(clubKey(ref)))
+      return <HiddenClubNotice club={ref} backHref={backHref} />;
     return (
       <Message backHref={backHref}>
         Nie znaleziono wolnych terminów dla tego klubu
       </Message>
     );
+  }
 
   return (
     <main className="mx-auto w-full max-w-2xl p-3">
@@ -84,7 +84,16 @@ export function ClubPageContent() {
         club={club}
         date={search.date}
         window={search.window}
-        leading={<BackLink href={backHref} />}
+        leading={
+          <>
+            <BackLink href={backHref} />
+            <HideButton
+              club={{ platform, clubId: club.id }}
+              name={club.clubName}
+              onHidden={() => router.push(backHref)}
+            />
+          </>
+        }
       />
     </main>
   );
