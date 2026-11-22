@@ -26,3 +26,8 @@ jobs:
       - run: npm run lint
       - run: npm run typecheck
       - run: npm test
+      # Vercel runs `next build`, which also prerenders pages; catch its failures here first.
+      # The build connects to nothing, so a placeholder secret just keeps better-auth quiet.
+      - run: npm run build
+        env:
+          BETTER_AUTH_SECRET: ci-build-placeholder-not-a-real-secret
