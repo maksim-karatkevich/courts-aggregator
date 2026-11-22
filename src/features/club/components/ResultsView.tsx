@@ -28,7 +28,7 @@ export function ResultsView({ params }: { params: SearchParams }) {
   const query = useSearchResults(params);
   const { isHidden } = useHiddenClubs();
 
-  if (query.isLoading) return <ClubListSkeleton />;
+  if (query.isPending) return <ClubListSkeleton />;
   if (query.isError)
     return <Message>Błąd podczas wyszukiwania. Spróbuj ponownie.</Message>;
   const clubs = (query.data ?? []).filter((c) => !isHidden(keyOf(c)));

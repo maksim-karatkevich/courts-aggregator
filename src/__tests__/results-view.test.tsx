@@ -43,6 +43,10 @@ vi.mock("@/features/account/hooks/use-hidden-clubs", () => ({
     restore: vi.fn(),
   }),
 }));
+const sessionState = vi.hoisted(() => ({ userId: null, ready: true }));
+vi.mock("@/features/account/hooks/use-session-state", () => ({
+  useSessionState: () => sessionState,
+}));
 vi.mock("@/features/club/components/ClubListSkeleton", () => ({
   ClubListSkeleton: () => <div data-testid="skeleton" />,
 }));
@@ -106,6 +110,7 @@ beforeEach(() => {
   vi.stubGlobal("fetch", fetchMock);
   push.mockClear();
   hiddenKeys.clear();
+  sessionState.ready = true;
 });
 afterEach(() => {
   cleanup();
@@ -236,6 +241,17 @@ describe("ResultsView states", () => {
     fetchMock.mockReturnValue(new Promise(() => {}));
     renderView();
     await waitFor(() => expect(screen.getByTestId("skeleton")).toBeTruthy());
+  });
+
+  it("shows the skeleton, not the empty message, while the session resolves", () => {
+    sessionState.ready = false;
+    ok([]);
+    renderView();
+    expect(screen.getByTestId("skeleton")).toBeTruthy();
+    expect(
+      screen.queryByText("Brak dostępnych kortów w wybranym terminie."),
+    ).toBeNull();
+    expect(fetchMock).not.toHaveBeenCalled();
   });
 });
 

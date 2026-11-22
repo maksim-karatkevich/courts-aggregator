@@ -54,7 +54,7 @@ export function ClubPageContent() {
   const backHref = search.window ? `/?${toQueryString(params)}` : "/";
 
   if (!platform) return <Message backHref="/">Nieprawidłowy link</Message>;
-  if (query.isLoading) return <ClubListSkeleton />;
+  if (query.isPending) return <ClubListSkeleton />;
   if (query.isError)
     return (
       <Message backHref={backHref}>

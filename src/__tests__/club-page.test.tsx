@@ -46,6 +46,11 @@ vi.mock("@/features/calendar/components/CalendarPanel", () => ({
   },
 }));
 
+const sessionState = vi.hoisted(() => ({ userId: null, ready: true }));
+vi.mock("@/features/account/hooks/use-session-state", () => ({
+  useSessionState: () => sessionState,
+}));
+
 vi.mock("@/features/club/components/ClubListSkeleton", () => ({
   ClubListSkeleton: () => <div data-testid="skeleton" />,
 }));
@@ -87,6 +92,7 @@ beforeEach(() => {
   hide.mockClear();
   restore.mockClear();
   hiddenState = { enabled: false, hidden: false };
+  sessionState.ready = true;
 });
 
 afterEach(() => {
@@ -239,6 +245,16 @@ describe("ClubPageContent", () => {
     fetchMock.mockReturnValue(new Promise(() => {}));
     renderPage();
     expect(screen.getByTestId("skeleton")).toBeTruthy();
+  });
+
+  it("shows the skeleton, not the not-found message, while the session resolves", () => {
+    search = "platform=tenis4u&date=2026-10-20";
+    sessionState.ready = false;
+    ok([]);
+    renderPage();
+    expect(screen.getByTestId("skeleton")).toBeTruthy();
+    expect(screen.queryByText(/Nie znaleziono wolnych terminów/)).toBeNull();
+    expect(fetchMock).not.toHaveBeenCalled();
   });
 
   it("shows the hidden notice for a hidden club missing from results", async () => {
