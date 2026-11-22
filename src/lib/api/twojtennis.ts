@@ -139,6 +139,7 @@ async function fetchFreeSlots(date: string): Promise<RawFreeslotsResponse> {
 
 export async function searchTwojTennis(
   params: SearchParams,
+  hiddenIds: ReadonlySet<string> = new Set(),
 ): Promise<ClubResult[]> {
   const clubs = await fetchClubs(params.date);
   const [freeslots, locationMap] = await Promise.all([
@@ -149,6 +150,7 @@ export async function searchTwojTennis(
   const results: ClubResult[] = [];
 
   for (const club of freeslots?.clubs ?? []) {
+    if (hiddenIds.has(club.id)) continue;
     if (!club.containsEmptySlots) continue;
 
     const slots = filterTwojTennisSlots(club.spans ?? {}, locationMap, params);

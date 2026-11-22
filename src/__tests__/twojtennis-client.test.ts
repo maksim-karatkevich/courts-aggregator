@@ -69,6 +69,17 @@ describe("searchTwojTennis", () => {
     expect(await searchTwojTennis(params)).toEqual([klubA]);
   });
 
+  it("hidden clubs are absent", async () => {
+    const fetchMock = stubFetch(routes());
+    const ids = (await searchTwojTennis(params, new Set(["club-a"]))).map(
+      (c) => c.id,
+    );
+    expect(ids).not.toContain("club-a");
+    expect(
+      fetchMock.mock.calls.filter(([url]) => url === FREESLOTS),
+    ).toHaveLength(1);
+  });
+
   it("skips clubs without empty slots", async () => {
     const ids = (await searchTwojTennis(params)).map((c) => c.id);
     expect(ids).not.toContain("club-b");

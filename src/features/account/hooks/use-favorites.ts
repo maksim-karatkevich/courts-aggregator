@@ -53,7 +53,7 @@ export function useFavorites(): {
       const wasFavorite = current().includes(key);
       const apply = (add: boolean) =>
         queryClient.setQueryData<Preferences>(PREFS_KEY, (old) => {
-          const base = old ?? { favorites: current(), booked: [] };
+          const base = old ?? { favorites: current(), booked: [], hidden: [] };
           const rest = base.favorites.filter((k) => k !== key);
           return { ...base, favorites: add ? [...rest, key] : rest };
         });

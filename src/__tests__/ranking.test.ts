@@ -34,6 +34,7 @@ const all = [sportFactory, hera, tcc, wiosna, bulwary];
 
 const prefs: Preferences = {
   favorites: [key("sf")],
+  hidden: [],
   booked: [
     {
       club: key("hera"),
@@ -84,6 +85,7 @@ describe("rankClubs", () => {
   it("puts a booked favorite first inside favorites", () => {
     const p: Preferences = {
       favorites: [key("wiosna"), key("hera")],
+      hidden: [],
       booked: [
         {
           club: key("hera"),
@@ -101,6 +103,7 @@ describe("rankClubs", () => {
   it("compares lastClickedAt as time, not as string", () => {
     const p: Preferences = {
       favorites: [],
+      hidden: [],
       booked: [
         {
           club: key("hera"),
@@ -123,6 +126,7 @@ describe("rankClubs", () => {
   it("ignores favorite and booked keys that are not in the results", () => {
     const p: Preferences = {
       favorites: [key("ghost")],
+      hidden: [],
       booked: [
         {
           club: key("ghost2"),
