@@ -1,7 +1,9 @@
 "use client";
 
 import { EyeOff } from "lucide-react";
+import { useFavorites } from "../hooks/use-favorites";
 import { useHiddenClubs } from "../hooks/use-hidden-clubs";
+import { clubKey } from "../model/club-key";
 import type { ClubRef } from "../model/types";
 
 export function HideButton({
@@ -14,7 +16,9 @@ export function HideButton({
   onHidden?: () => void;
 }) {
   const { enabled, hide } = useHiddenClubs();
-  if (!enabled) return null;
+  const { isFavorite } = useFavorites();
+  // Favorites can't be hidden: unstar a club first if you no longer want it.
+  if (!enabled || isFavorite(clubKey(club))) return null;
 
   return (
     <button

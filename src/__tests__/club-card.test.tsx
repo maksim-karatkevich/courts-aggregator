@@ -22,12 +22,22 @@ vi.mock("@/features/account/hooks/use-hidden-clubs", () => ({
   }),
 }));
 
+const favoritesMock = vi.hoisted(() => ({ keys: new Set<string>() }));
+vi.mock("@/features/account/hooks/use-favorites", () => ({
+  useFavorites: () => ({
+    isFavorite: (key: string) => favoritesMock.keys.has(key),
+    toggle: vi.fn(),
+    ready: true,
+  }),
+}));
+
 import { ClubCard } from "@/features/club/components/ClubCard";
 
 afterEach(() => {
   cleanup();
   hiddenMock.enabled = false;
   hiddenMock.hide.mockClear();
+  favoritesMock.keys.clear();
 });
 
 const club: ClubResult = {
@@ -136,6 +146,13 @@ describe("ClubCard hide button", () => {
       "Klub Testowy",
     );
     expect(onOpen).not.toHaveBeenCalled();
+  });
+
+  it("is absent for a favorite club", () => {
+    hiddenMock.enabled = true;
+    favoritesMock.keys.add("tenis4u:c1");
+    setup({ favorite: true });
+    expect(screen.queryByRole("button", { name: "Ukryj klub" })).toBeNull();
   });
 
   it("pads the 16px icon into a larger touch target", () => {
