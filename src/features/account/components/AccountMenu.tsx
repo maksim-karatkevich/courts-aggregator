@@ -5,19 +5,24 @@ import { useQueryClient } from "@tanstack/react-query";
 import type { SessionUser } from "@/lib/auth-client";
 import { useDismiss } from "@/hooks/use-dismiss";
 import { signOutAndClear } from "../hooks/sign-out";
+import { useHiddenClubs } from "../hooks/use-hidden-clubs";
 import { DeleteAccountConfirm } from "./DeleteAccountConfirm";
+import { HiddenClubsList } from "./HiddenClubsList";
 import { UserAvatar } from "./UserAvatar";
 
 export function AccountMenu({ user }: { user: SessionUser }) {
   const queryClient = useQueryClient();
   const [open, setOpen] = useState(false);
   const [confirming, setConfirming] = useState(false);
+  const [showingHidden, setShowingHidden] = useState(false);
+  const { hidden } = useHiddenClubs();
   const root = useRef<HTMLDivElement>(null);
 
   // Closing unmounts DeleteAccountConfirm, which resets its error and busy state.
   const close = useCallback(() => {
     setOpen(false);
     setConfirming(false);
+    setShowingHidden(false);
   }, []);
   useDismiss(root, open, close);
 
@@ -53,8 +58,28 @@ export function AccountMenu({ user }: { user: SessionUser }) {
               onCancel={() => setConfirming(false)}
               onDeleted={close}
             />
+          ) : showingHidden ? (
+            <div className="flex flex-col items-start gap-2 border-t pt-2">
+              <HiddenClubsList />
+              <button
+                type="button"
+                onClick={() => setShowingHidden(false)}
+                className="hover:underline"
+              >
+                Wstecz
+              </button>
+            </div>
           ) : (
             <div className="flex flex-col items-start gap-1 border-t pt-2">
+              {hidden.length > 0 && (
+                <button
+                  type="button"
+                  onClick={() => setShowingHidden(true)}
+                  className="hover:underline"
+                >
+                  Ukryte kluby ({hidden.length})
+                </button>
+              )}
               <button
                 type="button"
                 onClick={() => void signOut()}

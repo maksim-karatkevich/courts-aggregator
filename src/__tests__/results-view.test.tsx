@@ -37,7 +37,7 @@ const hiddenKeys = vi.hoisted(() => new Set<string>());
 vi.mock("@/features/account/hooks/use-hidden-clubs", () => ({
   useHiddenClubs: () => ({
     enabled: true,
-    hidden: [],
+    hidden: [...hiddenKeys].map((club) => ({ club, name: club })),
     isHidden: (key: string) => hiddenKeys.has(key),
     hide: vi.fn(),
     restore: vi.fn(),
@@ -177,6 +177,9 @@ describe("ResultsView hidden clubs", () => {
     renderView();
     expect(
       await screen.findByText("Brak dostępnych kortów w wybranym terminie."),
+    ).toBeTruthy();
+    expect(
+      screen.getByRole("button", { name: "Ukryte kluby (2)" }),
     ).toBeTruthy();
   });
 
