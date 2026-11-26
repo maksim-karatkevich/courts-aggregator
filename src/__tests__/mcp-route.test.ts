@@ -10,12 +10,15 @@ import { Platform, type ClubResult } from "@/lib/types";
 // is real.
 vi.mock("@/lib/search", () => ({ searchAllProviders: vi.fn() }));
 vi.mock("@/features/mcp/load-favorites", () => ({ loadFavorites: vi.fn() }));
+vi.mock("@/features/mcp/load-hidden", () => ({ loadHidden: vi.fn() }));
 vi.mock("@/db", () => ({ db: {} }));
 
 import { DELETE, GET, POST } from "@/app/api/mcp/[token]/route";
 import { searchAllProviders } from "@/lib/search";
 import { loadFavorites } from "@/features/mcp/load-favorites";
+import { loadHidden } from "@/features/mcp/load-hidden";
 
+const hidden = { tenis4u: new Set(["h"]), twojtennis: new Set<string>() };
 const a: ClubResult = {
   id: "a",
   clubName: "Club a",
@@ -66,6 +69,7 @@ beforeEach(() => {
   vi.mocked(loadFavorites)
     .mockReset()
     .mockResolvedValue(new Set(["tenis4u:a"]));
+  vi.mocked(loadHidden).mockReset().mockResolvedValue(hidden);
   consoleError = vi.spyOn(console, "error").mockImplementation(() => {});
 });
 afterEach(() => {
@@ -135,12 +139,10 @@ describe("MCP over the route", () => {
         },
       ],
     });
-    expect(searchAllProviders).toHaveBeenCalledWith({
-      date: "2026-11-21",
-      from: "07:00",
-      to: "23:00",
-      forMinutes: 60,
-    });
+    expect(searchAllProviders).toHaveBeenCalledWith(
+      { date: "2026-11-21", from: "07:00", to: "23:00", forMinutes: 60 },
+      hidden,
+    );
     await client.close();
   });
 

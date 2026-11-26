@@ -1,5 +1,5 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { Platform, type ClubResult } from "@/lib/types";
+import { NO_HIDDEN, Platform, type ClubResult } from "@/lib/types";
 import type { ProvidersResult } from "@/lib/search";
 import {
   searchCourtsInput,
@@ -86,21 +86,18 @@ describe("runSearchCourts", () => {
       {
         search,
         favorites: async () => new Set(),
+        hidden: async () => NO_HIDDEN,
       },
     );
     expect(search).toHaveBeenCalledTimes(2);
-    expect(search).toHaveBeenCalledWith({
-      date: "2026-11-21",
-      from: "07:00",
-      to: "23:00",
-      forMinutes: 60,
-    });
-    expect(search).toHaveBeenCalledWith({
-      date: "2026-11-22",
-      from: "07:00",
-      to: "23:00",
-      forMinutes: 60,
-    });
+    expect(search).toHaveBeenCalledWith(
+      { date: "2026-11-21", from: "07:00", to: "23:00", forMinutes: 60 },
+      NO_HIDDEN,
+    );
+    expect(search).toHaveBeenCalledWith(
+      { date: "2026-11-22", from: "07:00", to: "23:00", forMinutes: 60 },
+      NO_HIDDEN,
+    );
     expect(out.days.map((d) => d.date)).toEqual(["2026-11-21", "2026-11-22"]);
     expect(out.days.map((d) => d.weekday)).toEqual(["Saturday", "Sunday"]);
     expect(out.favoritesUnavailable).toBe(false);
@@ -113,16 +110,35 @@ describe("runSearchCourts", () => {
       {
         search: searchReturning({ results: [a], failed: [] }),
         favorites,
+        hidden: async () => NO_HIDDEN,
       },
     );
     expect(favorites).toHaveBeenCalledTimes(1);
     expect(out.days.every((d) => d.clubs[0].isFavorite)).toBe(true);
   });
 
+  it("loads hidden clubs once and passes them to every search", async () => {
+    const owned = {
+      tenis4u: new Set(["a"]),
+      twojtennis: new Set<string>(),
+    };
+    const hidden = vi.fn().mockResolvedValue(owned);
+    const search = searchReturning({ results: [], failed: [] });
+    await runSearchCourts(input({ dates: ["2026-11-21", "2026-11-22"] }), {
+      search,
+      favorites: async () => new Set(),
+      hidden,
+    });
+    expect(hidden).toHaveBeenCalledTimes(1);
+    expect(search).toHaveBeenCalledTimes(2);
+    for (const call of search.mock.calls) expect(call[1]).toBe(owned);
+  });
+
   it("passes failed providers through per day", async () => {
     const out = await runSearchCourts(input({ dates: ["2026-11-21"] }), {
       search: searchReturning({ results: [], failed: ["twojtennis"] }),
       favorites: async () => new Set(),
+      hidden: async () => NO_HIDDEN,
     });
     expect(out.days[0].failedProviders).toEqual(["twojtennis"]);
   });
@@ -131,6 +147,7 @@ describe("runSearchCourts", () => {
     const out = await runSearchCourts(input({ dates: ["2026-11-21"] }), {
       search: searchReturning({ results: [a], failed: [] }),
       favorites: async () => null,
+      hidden: async () => NO_HIDDEN,
     });
     expect(out.favoritesUnavailable).toBe(true);
     expect(out.days[0].clubs).toHaveLength(1);
@@ -143,6 +160,7 @@ describe("runSearchCourts", () => {
       {
         search: searchReturning({ results: [a], failed: [] }),
         favorites: async () => null,
+        hidden: async () => NO_HIDDEN,
       },
     );
     expect(out.favoritesUnavailable).toBe(true);
