@@ -17,6 +17,9 @@ const FREESLOTS_URL = `${TECH_GROUP_URL}/api/v1/freeslots/search`;
 const REGION_ID = "31e247b1-1682-4e58-ba05-1bba6ca9ed23";
 const LOCATION_TYPE = 0;
 const TIMEOUT_MS = 10_000;
+// The freeslots endpoint is much slower than the rest of the API: it has been
+// seen taking 2-20s (sometimes longer), so it gets its own, longer limit.
+const FREESLOTS_TIMEOUT_MS = 25_000;
 
 const HEADERS = {
   Accept: "application/json",
@@ -128,7 +131,7 @@ async function fetchFreeSlots(date: string): Promise<RawFreeslotsResponse> {
       locationType: LOCATION_TYPE,
       technicalGroupUrl: TECH_GROUP_URL,
     }),
-    signal: AbortSignal.timeout(TIMEOUT_MS),
+    signal: AbortSignal.timeout(FREESLOTS_TIMEOUT_MS),
   });
   if (!res.ok) throw new Error(`twojtennis freeslots: ${res.status}`);
   const raw = await res.json();
